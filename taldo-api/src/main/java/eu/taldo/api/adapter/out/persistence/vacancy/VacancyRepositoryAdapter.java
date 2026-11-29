@@ -18,6 +18,7 @@ import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.OffsetScrollPosition;
 import org.springframework.data.domain.ScrollPosition;
 import org.springframework.data.domain.Window;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
 
 /**
@@ -97,20 +98,16 @@ public class VacancyRepositoryAdapter implements VacancyRepository {
   }
 
   /**
-   * Loads one page with an offset scroll: Spring Data reads one row past the limit to know whether
-   * a next page exists, and the offset it reports for the last row is where that page starts.
+   * Loads one page of the listing and both counts.
+   *
+   * <p>It scrolls instead of using a {@code Page}: the contract's cursor maps to a scroll position,
+   * which stays right when the client changes {@code limit} between pages (a page number would land
+   * on other rows), and moving to a keyset cursor later only changes the position, not this code.
    */
   @Override
   public VacancyPage findPage(@NonNull ListVacanciesCommand command) {
     var matchingFilters = VacancyListQuery.matchingFilters(command);
-    Window<VacancyJpaEntity> window =
-        jpaRepository.findBy(
-            matchingFilters,
-            query ->
-                query
-                    .sortBy(VacancyListQuery.order(command))
-                    .limit(command.limit())
-                    .scroll(startOf(command)));
+    var window = scrollToPage(matchingFilters, command);
     return new VacancyPage(
         window.getContent().stream().map(jpaMapper::toDomain).toList(),
         jpaRepository.count(VacancyListQuery.ofCompany(command.companyId())),
@@ -118,11 +115,24 @@ public class VacancyRepositoryAdapter implements VacancyRepository {
         nextOffset(window));
   }
 
+  /** Spring Data reads one row past the limit, so the window knows whether a next page exists. */
+  private Window<VacancyJpaEntity> scrollToPage(
+      Specification<VacancyJpaEntity> matchingFilters, ListVacanciesCommand command) {
+    return jpaRepository.findBy(
+        matchingFilters,
+        query ->
+            query
+                .sortBy(VacancyListQuery.order(command))
+                .limit(command.limit())
+                .scroll(startOf(command)));
+  }
+
   private static ScrollPosition startOf(ListVacanciesCommand command) {
     var offset = command.offset();
     return offset == null ? ScrollPosition.offset() : ScrollPosition.offset(offset);
   }
 
+  /** The position Spring Data reports for the last row is where the next page starts. */
   private static @Nullable Long nextOffset(Window<VacancyJpaEntity> window) {
     if (!window.hasNext()) {
       return null;
