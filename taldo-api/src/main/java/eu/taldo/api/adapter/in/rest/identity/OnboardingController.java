@@ -1,6 +1,6 @@
 package eu.taldo.api.adapter.in.rest.identity;
 
-import eu.taldo.api.adapter.in.rest.AuthenticatedUser;
+import eu.taldo.api.adapter.in.rest.authentication.AuthenticatedUser;
 import eu.taldo.api.adapter.in.rest.identity.mapper.request.OnboardingRequestMapper;
 import eu.taldo.api.adapter.in.rest.identity.mapper.response.OnboardingResponseMapper;
 import eu.taldo.api.application.port.in.identity.OnboardUserUseCase;

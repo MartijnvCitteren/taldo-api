@@ -1,6 +1,6 @@
 package eu.taldo.api.adapter.in.rest.identity;
 
-import eu.taldo.api.adapter.in.rest.AuthenticatedUser;
+import eu.taldo.api.adapter.in.rest.authentication.AuthenticatedUser;
 import eu.taldo.api.adapter.in.rest.identity.mapper.request.NameChangeRequestMapper;
 import eu.taldo.api.adapter.in.rest.identity.mapper.response.ProfileResponseMapper;
 import eu.taldo.api.application.port.in.identity.ChangeNameUseCase;

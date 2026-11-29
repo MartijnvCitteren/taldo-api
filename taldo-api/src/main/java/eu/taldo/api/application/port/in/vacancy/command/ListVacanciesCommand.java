@@ -8,13 +8,12 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import lombok.Builder;
-import lombok.NonNull;
 import org.jspecify.annotations.Nullable;
 
 @Builder
 public record ListVacanciesCommand(
-    @NonNull UUID companyId,
-    @NonNull UUID userId,
+    UUID companyId,
+    UUID userId,
     @Nullable String jobTitle,
     @Nullable List<VacancyStatus> status,
     @Nullable List<VacancyCategory> category,
@@ -24,4 +23,11 @@ public record ListVacanciesCommand(
     @Nullable Integer openDaysMax,
     @Nullable String contactPersonName,
     SortByEnum sortBy,
-    SortDirectionEnum sortDir) {}
+    SortDirectionEnum sortDir) {
+
+  /** An absent filter stays {@code null}; a given one is copied so the command cannot change. */
+  public ListVacanciesCommand {
+    status = status == null ? null : List.copyOf(status);
+    category = category == null ? null : List.copyOf(category);
+  }
+}

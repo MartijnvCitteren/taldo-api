@@ -1,7 +1,7 @@
 package eu.taldo.api.adapter.in.rest.vacancy;
 
-import eu.taldo.api.adapter.in.rest.AuthenticatedUser;
 import eu.taldo.api.adapter.in.rest.EndpointNotImplementedException;
+import eu.taldo.api.adapter.in.rest.authentication.AuthenticatedUser;
 import eu.taldo.api.adapter.in.rest.vacancy.mapper.request.VacancyCoreRequestMapper;
 import eu.taldo.api.adapter.in.rest.vacancy.mapper.request.VacancyDescriptionRequestMapper;
 import eu.taldo.api.adapter.in.rest.vacancy.mapper.request.VacancyUpdateRequestMapper;
@@ -88,6 +88,7 @@ public class VacancyController implements VacancyApi {
       String sortDir,
       @Nullable String cursor,
       Integer limit) {
+
 
     throw new EndpointNotImplementedException("listVacancies");
   }

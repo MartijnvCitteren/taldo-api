@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 
+import eu.taldo.api.adapter.in.rest.authentication.AccountAuthentication;
+import eu.taldo.api.adapter.in.rest.authentication.AccountAuthenticationConverter;
 import eu.taldo.api.application.port.in.identity.ActingUser;
 import eu.taldo.api.application.port.in.identity.FindActingUserUseCase;
 import eu.taldo.api.shared.config.security.SecurityConfig;
