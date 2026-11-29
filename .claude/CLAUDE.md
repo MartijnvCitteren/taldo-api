@@ -205,6 +205,8 @@ them. When a review adds a new preference, add it here in the same PR.
   typed out a second time.
 - Name what the method under test returns `result`.
 - Contract validation is tested where it happens: through the REST adapter (integration test), not in domain tests.
+- An SQL fixture groups its rows by company, each block headed by a comment that names the company's users and what
+  each of them gets (e.g. "sees all 20", "403"), so a reader sees what a test should return without reading Java.
 - More test rules (mocks, integration tests, Sonar hints) are in the `unit-testing` skill
   (`.claude/skills/unit-testing/SKILL.md`); read it before writing or changing tests.
 

@@ -54,7 +54,6 @@ class VacancyNotImplementedIntegrationTest extends BaseIntegrationTest {
   private static Stream<Arguments> notImplementedOperations() {
     return Stream.of(
         arguments("getVacancy", Method.GET, VACANCY),
-        arguments("deleteVacancy", Method.DELETE, VACANCY),
-        arguments("listVacancies", Method.GET, "/vacancy"));
+        arguments("deleteVacancy", Method.DELETE, VACANCY));
   }
 }

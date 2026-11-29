@@ -1,6 +1,6 @@
 package eu.taldo.api.adapter.in.rest.vacancy.generation;
 
-import eu.taldo.api.adapter.in.rest.AuthenticatedUser;
+import eu.taldo.api.adapter.in.rest.authentication.AuthenticatedUser;
 import eu.taldo.api.adapter.in.rest.vacancy.generation.mapper.request.GenerateVacancyDescriptionRequestMapper;
 import eu.taldo.api.adapter.in.rest.vacancy.generation.mapper.response.VacancyDescriptionGenerationResponseMapper;
 import eu.taldo.api.adapter.in.rest.vacancy.generation.validation.GenerateVacancyDescriptionRequestValidator;

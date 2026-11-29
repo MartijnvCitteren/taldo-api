@@ -1,7 +1,8 @@
 package eu.taldo.api.adapter.in.rest.vacancy;
 
-import eu.taldo.api.adapter.in.rest.AuthenticatedUser;
 import eu.taldo.api.adapter.in.rest.EndpointNotImplementedException;
+import eu.taldo.api.adapter.in.rest.authentication.AuthenticatedUser;
+import eu.taldo.api.adapter.in.rest.vacancy.mapper.request.ListRequestMapper;
 import eu.taldo.api.adapter.in.rest.vacancy.mapper.request.VacancyCoreRequestMapper;
 import eu.taldo.api.adapter.in.rest.vacancy.mapper.request.VacancyDescriptionRequestMapper;
 import eu.taldo.api.adapter.in.rest.vacancy.mapper.request.VacancyUpdateRequestMapper;
@@ -10,6 +11,7 @@ import eu.taldo.api.adapter.in.rest.vacancy.mapper.response.VacancyResponseMappe
 import eu.taldo.api.adapter.in.rest.vacancy.validation.VacancyDescriptionContentValidator;
 import eu.taldo.api.adapter.in.rest.vacancy.validation.VacancyUpdateRequestValidator;
 import eu.taldo.api.application.port.in.vacancy.CreateVacancyUseCase;
+import eu.taldo.api.application.port.in.vacancy.ListVacanciesUseCase;
 import eu.taldo.api.application.port.in.vacancy.ManualVacancyDescriptionUseCase;
 import eu.taldo.api.application.port.in.vacancy.UpdateVacancyUseCase;
 import eu.taldo.api.vacancy.adapter.in.rest.VacancyApi;
@@ -33,8 +35,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Only {@link #createVacancy}, {@link #manualVacancyDescription} and {@link #updateVacancy} are
- * wired up so far; the description-generation operations live in {@code
+ * Only {@link #createVacancy}, {@link #listVacancies}, {@link #manualVacancyDescription} and {@link
+ * #updateVacancy} are wired up so far; the description-generation operations live in {@code
  * VacancyDescriptionGenerationController}. The generated {@link VacancyApi} has no default methods
  * ({@code skipDefaultInterface}), so every other operation throws {@link
  * EndpointNotImplementedException}, which responds with 501 Not Implemented.
@@ -53,6 +55,8 @@ public class VacancyController implements VacancyApi {
   private final VacancyUpdateRequestValidator updateRequestValidator;
   private final VacancyUpdateRequestMapper updateRequestMapper;
   private final UpdateVacancyUseCase updateVacancyUseCase;
+  private final ListRequestMapper listRequestMapper;
+  private final ListVacanciesUseCase listVacanciesUseCase;
 
   @Override
   public ResponseEntity<VacancyResponse> createVacancy(VacancyCoreRequest vacancyCoreRequest) {
@@ -88,7 +92,23 @@ public class VacancyController implements VacancyApi {
       String sortDir,
       @Nullable String cursor,
       Integer limit) {
-    throw new EndpointNotImplementedException("listVacancies");
+    var command =
+        listRequestMapper.toCommand(
+            AuthenticatedUser.actingUser(),
+            jobTitle,
+            status,
+            category,
+            createdFrom,
+            createdTo,
+            openDaysMin,
+            openDaysMax,
+            contactPersonName,
+            sortBy,
+            sortDir,
+            cursor,
+            limit);
+    var page = listVacanciesUseCase.listVacancies(command);
+    return ResponseEntity.ok(responseMapper.toVacancyListResponse(page));
   }
 
   @Override

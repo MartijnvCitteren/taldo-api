@@ -4,13 +4,21 @@ import eu.taldo.api.adapter.out.persistence.identity.CompanyJpaRepository;
 import eu.taldo.api.adapter.out.persistence.vacancy.mapper.VacancyDescriptionJpaMapper;
 import eu.taldo.api.adapter.out.persistence.vacancy.mapper.VacancyJpaMapper;
 import eu.taldo.api.application.exception.VacancyModifiedConcurrentlyException;
+import eu.taldo.api.application.port.in.vacancy.command.ListVacanciesCommand;
+import eu.taldo.api.application.port.in.vacancy.query.VacancyPage;
 import eu.taldo.api.application.port.out.vacancy.VacancyRepository;
 import eu.taldo.api.domain.vacancy.Vacancy;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.data.domain.OffsetScrollPosition;
+import org.springframework.data.domain.ScrollPosition;
+import org.springframework.data.domain.Window;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
 
 /**
@@ -41,7 +49,7 @@ public class VacancyRepositoryAdapter implements VacancyRepository {
    * into {@link VacancyModifiedConcurrentlyException}, instead of at commit time.
    */
   @Override
-  public void save(Vacancy vacancy) {
+  public void save(@NonNull Vacancy vacancy) {
     var jpaVacancy = jpaMapper.toJpaEntity(vacancy);
     jpaVacancy.setCompany(companyJpaRepository.getReferenceById(vacancy.getCompanyId()));
     try {
@@ -80,12 +88,55 @@ public class VacancyRepositoryAdapter implements VacancyRepository {
    * company is never loaded.
    */
   @Override
-  public Optional<Vacancy> findByIdAndCompanyId(UUID id, UUID companyId) {
+  public Optional<Vacancy> findByIdAndCompanyId(@NonNull UUID id, @NonNull UUID companyId) {
     return jpaRepository.findByIdAndCompanyId(id, companyId).map(jpaMapper::toDomain);
   }
 
   @Override
-  public boolean existsByIdAndCompanyId(UUID id, UUID companyId) {
+  public boolean existsByIdAndCompanyId(@NonNull UUID id, @NonNull UUID companyId) {
     return jpaRepository.existsByIdAndCompanyId(id, companyId);
+  }
+
+  /**
+   * Loads one page of the listing and both counts.
+   *
+   * <p>It scrolls instead of using a {@code Page}: the contract's cursor maps to a scroll position,
+   * which stays right when the client changes {@code limit} between pages (a page number would land
+   * on other rows), and moving to a keyset cursor later only changes the position, not this code.
+   */
+  @Override
+  public VacancyPage findPage(@NonNull ListVacanciesCommand command) {
+    var matchingFilters = VacancyListQuery.matchingFilters(command);
+    var window = scrollToPage(matchingFilters, command);
+    return new VacancyPage(
+        window.getContent().stream().map(jpaMapper::toDomain).toList(),
+        jpaRepository.count(VacancyListQuery.ofCompany(command.companyId())),
+        jpaRepository.count(matchingFilters),
+        nextOffset(window));
+  }
+
+  /** Spring Data reads one row past the limit, so the window knows whether a next page exists. */
+  private Window<VacancyJpaEntity> scrollToPage(
+      Specification<VacancyJpaEntity> matchingFilters, ListVacanciesCommand command) {
+    return jpaRepository.findBy(
+        matchingFilters,
+        query ->
+            query
+                .sortBy(VacancyListQuery.order(command))
+                .limit(command.limit())
+                .scroll(startOf(command)));
+  }
+
+  private static ScrollPosition startOf(ListVacanciesCommand command) {
+    var offset = command.offset();
+    return offset == null ? ScrollPosition.offset() : ScrollPosition.offset(offset);
+  }
+
+  /** The position Spring Data reports for the last row is where the next page starts. */
+  private static @Nullable Long nextOffset(Window<VacancyJpaEntity> window) {
+    if (!window.hasNext()) {
+      return null;
+    }
+    return ((OffsetScrollPosition) window.positionAt(window.size() - 1)).getOffset();
   }
 }

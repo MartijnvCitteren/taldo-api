@@ -1,4 +1,4 @@
-package eu.taldo.api.adapter.in.rest;
+package eu.taldo.api.adapter.in.rest.authentication;
 
 import eu.taldo.api.application.port.in.identity.ActingUser;
 import lombok.AccessLevel;

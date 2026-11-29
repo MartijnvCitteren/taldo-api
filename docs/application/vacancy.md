@@ -93,9 +93,32 @@ A `null` field is treated as left out, so a part cannot be cleared (see "Known g
 The creation step where the user fills in contact person and offer uses this endpoint too. The controller does not
 log the request: it can hold personal data.
 
+### List vacancies — `GET /vacancy`
+
+The owner dashboard's listing: every status, including `DRAFT`, so it is never for anonymous candidates. An active
+user sees every vacancy of their own company and never another company's: the company filter is always part of the
+query (`VacancyListQuery`), on top of `SecurityConfig`'s `401`/`403`.
+
+1. The generated API fills in the contract defaults (`sortBy=createdAt`, `sortDir=ASC`, `limit=15`) and rejects a
+   `limit` outside 1–100, a negative `openDaysMin`/`openDaysMax`, a non-ISO date or an unknown `status`/`category`
+   with `400` (`GlobalExceptionHandler`). `sortBy` and `sortDir` arrive as plain strings, so `ListRequestMapper`
+   rejects an unknown one (`InvalidVacancyListRequestException`, `400`).
+2. `ListRequestMapper` builds the `ListVacanciesCommand`. A filter that is left out stays `null` and is not applied.
+   `ARCHIVED` is dropped from `status`, because no vacancy is archived yet: on its own it matches nothing.
+3. `ListVacanciesService` (read-only transaction) asks `VacancyRepository.findPage` for the page and both counts:
+   `totalVacancies` (the company's vacancies, filters ignored) and `vacanciesMatchingCriteria` (across all pages).
+
+Filters: `jobTitle` and `contactPersonName` match part of the text, ignoring case, with `%` and `_` taken
+literally. `status` and `category` match any of the given values. `createdTo` includes that whole day. Rows that tie
+on the sort field are ordered by id, so a page boundary never repeats or skips one; `jobTitle` sorts ignoring case.
+
+**Cursor**: an offset, Base64url-encoded (`OffsetCursor`), read with Spring Data's offset scroll. It is opaque in the
+contract, so it can become a keyset cursor without breaking clients. A cursor that cannot be read starts at the first
+page instead of failing.
+
 ## Contract-only operations
 
-The contract also defines list, get, delete (soft delete, status `ARCHIVED`) and status transitions. None of these is
+The contract also defines get, delete (soft delete, status `ARCHIVED`) and status transitions. None of these is
 implemented: the controller answers them with `501` problem details (`EndpointNotImplementedException`). The domain
 has no `ARCHIVED` status yet.
 
@@ -149,3 +172,11 @@ the `501`. The contract declares `409` (`Conflict`) for an action that is illega
   save, but inconsistent.
 - `VacancyCoreRequest` in the contract lists `hoursPerWeek` under `required`, but its properties are
   `minHoursPerWeek` and `maxHoursPerWeek`.
+- **List: no publication date yet.** `openDaysMin`/`openDaysMax` match nothing, and `sortBy=openDays` orders by
+  creation date instead (reversed: fewest days open is newest first). Both are marked `shortcut:` in
+  `VacancyListQuery`; switch them to `publishedAt` once publishing exists.
+- **List: offset cursor.** An insert or delete between two page requests shifts the rows, so a row can repeat or be
+  skipped across pages; deep pages also get slower. A keyset cursor on (sort field, id) fixes both.
+- **List: one description query per vacancy.** The description is fetched eagerly, so a page of 15 runs up to 15 extra
+  selects, plus two count queries. Fine at this size; fetch-join it or leave the description out of the list
+  response if the dashboard gets slow.

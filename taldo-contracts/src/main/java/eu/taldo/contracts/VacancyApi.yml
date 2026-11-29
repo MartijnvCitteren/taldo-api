@@ -72,8 +72,8 @@ paths:
         until the public job board is actually built.
 
 
-        Uses keyset/cursor pagination on `id` (UUIDv7, time-ordered), which scales better than
-        offset pagination and is the natural fit for a time-ordered identifier.
+        Paginated with an opaque cursor: echo a response's `nextCursor` back via `cursor` to fetch
+        the next page. Its format is not part of the contract and may change.
       parameters:
         - $ref: '#/components/parameters/JobTitleFilter'
         - $ref: '#/components/parameters/StatusFilter'
@@ -488,7 +488,7 @@ components:
       schema:
         type: string
         enum: [ASC, DESC]
-        default: DESC
+        default: ASC
     Cursor:
       name: cursor
       in: query
@@ -507,7 +507,7 @@ components:
         type: integer
         minimum: 1
         maximum: 100
-        default: 20
+        default: 15
 
   responses:
     BadRequest:

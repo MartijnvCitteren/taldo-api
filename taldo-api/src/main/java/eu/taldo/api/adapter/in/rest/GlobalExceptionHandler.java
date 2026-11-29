@@ -4,6 +4,7 @@ import eu.taldo.api.shared.Constants;
 import eu.taldo.api.vacancy.adapter.in.web.contract.ProblemDetails;
 import eu.taldo.api.vacancy.adapter.in.web.contract.ProblemDetailsErrorsInner;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolationException;
 import java.net.URI;
 import java.util.List;
 import lombok.extern.log4j.Log4j2;
@@ -24,6 +25,7 @@ import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 /**
  * Translates exceptions from every REST controller into the {@code ProblemDetails} representation
@@ -107,6 +109,26 @@ public class GlobalExceptionHandler {
     var problemDetails =
         new ProblemDetails(Constants.VALIDATION_FAILED_TITLE, HttpStatus.BAD_REQUEST.value());
     problemDetails.setDetail(Constants.UNREADABLE_REQUEST_DETAIL);
+    problemDetails.setInstance(URI.create(request.getRequestURI()));
+    return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+        .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+        .body(problemDetails);
+  }
+
+  /**
+   * Turns a query parameter the contract does not allow into an RFC 9457 400 problem response:
+   * outside its bounds ({@code limit=0}, caught by the generated API's {@code @Validated}) or not
+   * convertible to its type (a date that is not ISO, a value outside an enum). Without this the
+   * catch-all below would answer a client mistake with a 500. The message is not echoed: it repeats
+   * the rejected value.
+   */
+  @ExceptionHandler({ConstraintViolationException.class, MethodArgumentTypeMismatchException.class})
+  ResponseEntity<ProblemDetails> handleInvalidQueryParameter(
+      Exception ex, HttpServletRequest request) {
+    log.warn("Invalid query parameter: {}", ex.getClass().getSimpleName());
+    var problemDetails =
+        new ProblemDetails(Constants.VALIDATION_FAILED_TITLE, HttpStatus.BAD_REQUEST.value());
+    problemDetails.setDetail(Constants.INVALID_QUERY_PARAMETER_DETAIL);
     problemDetails.setInstance(URI.create(request.getRequestURI()));
     return ResponseEntity.status(HttpStatus.BAD_REQUEST)
         .contentType(MediaType.APPLICATION_PROBLEM_JSON)
