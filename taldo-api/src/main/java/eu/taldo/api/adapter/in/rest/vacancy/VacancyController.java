@@ -88,6 +88,7 @@ public class VacancyController implements VacancyApi {
       String sortDir,
       @Nullable String cursor,
       Integer limit) {
+
     throw new EndpointNotImplementedException("listVacancies");
   }
 

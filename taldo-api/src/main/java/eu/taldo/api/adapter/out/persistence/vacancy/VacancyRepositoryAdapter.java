@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
+import org.jspecify.annotations.NonNull;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Component;
 
@@ -41,7 +42,7 @@ public class VacancyRepositoryAdapter implements VacancyRepository {
    * into {@link VacancyModifiedConcurrentlyException}, instead of at commit time.
    */
   @Override
-  public void save(Vacancy vacancy) {
+  public void save(@NonNull Vacancy vacancy) {
     var jpaVacancy = jpaMapper.toJpaEntity(vacancy);
     jpaVacancy.setCompany(companyJpaRepository.getReferenceById(vacancy.getCompanyId()));
     try {
@@ -80,12 +81,12 @@ public class VacancyRepositoryAdapter implements VacancyRepository {
    * company is never loaded.
    */
   @Override
-  public Optional<Vacancy> findByIdAndCompanyId(UUID id, UUID companyId) {
+  public Optional<Vacancy> findByIdAndCompanyId(@NonNull UUID id, @NonNull UUID companyId) {
     return jpaRepository.findByIdAndCompanyId(id, companyId).map(jpaMapper::toDomain);
   }
 
   @Override
-  public boolean existsByIdAndCompanyId(UUID id, UUID companyId) {
+  public boolean existsByIdAndCompanyId(@NonNull UUID id, @NonNull UUID companyId) {
     return jpaRepository.existsByIdAndCompanyId(id, companyId);
   }
 }

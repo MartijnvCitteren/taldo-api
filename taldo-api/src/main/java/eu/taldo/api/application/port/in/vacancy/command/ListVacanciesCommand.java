@@ -1,0 +1,27 @@
+package eu.taldo.api.application.port.in.vacancy.command;
+
+import eu.taldo.api.application.port.in.vacancy.query.SortByEnum;
+import eu.taldo.api.application.port.in.vacancy.query.SortDirectionEnum;
+import eu.taldo.api.domain.vacancy.valueobject.VacancyCategory;
+import eu.taldo.api.domain.vacancy.valueobject.VacancyStatus;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+import lombok.Builder;
+import lombok.NonNull;
+import org.jspecify.annotations.Nullable;
+
+@Builder
+public record ListVacanciesCommand(
+    @NonNull UUID companyId,
+    @NonNull UUID userId,
+    @Nullable String jobTitle,
+    @Nullable List<VacancyStatus> status,
+    @Nullable List<VacancyCategory> category,
+    @Nullable LocalDate createdFrom,
+    @Nullable LocalDate createdTo,
+    @Nullable Integer openDaysMin,
+    @Nullable Integer openDaysMax,
+    @Nullable String contactPersonName,
+    SortByEnum sortBy,
+    SortDirectionEnum sortDir) {}
