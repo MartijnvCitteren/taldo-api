@@ -150,6 +150,12 @@ server only, rotation adds less than it does in a browser.
 It is no longer part of the realm file every environment imports: the local `keycloak-config` service creates it from
 `docker/keycloak/taldo-test-client.json` (`docs/application/bff.md`).
 
+*Revised 2026-11-29 (maintainer decision):* `taldo-test` also allows the password grant (direct access grants), so a
+developer gets a token with one request (Postman, `curl`) instead of a login window. The authorization code flow with
+PKCE stays possible. The password grant sends the password to the client and OAuth 2.1 drops it; accepted because the
+client only exists in the local realm, which holds test accounts only. Rejected: a Postman OAuth 2.0 configuration
+with the code flow, which needs no realm change but a browser login every time the session ends.
+
 ## Consequences
 
 - **Frontend:** `keycloak-js` goes. "Am I logged in?" becomes `GET /api/v1/me`; a `401` sends the browser to `/login`.

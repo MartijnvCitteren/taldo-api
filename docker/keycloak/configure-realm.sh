@@ -23,8 +23,8 @@
 #   (locally) the realm keeps Keycloak's own theme.
 #
 # The public client taldo-test exists in the local realm only (ADR 0009, section 6): it is created from
-# KEYCLOAK_TEST_CLIENT_FILE, which only docker-compose.yaml sets. The realm file every environment imports has no public
-# client, so an environment that forgets a setting never gets one.
+# KEYCLOAK_TEST_CLIENT_FILE, which only docker-compose.yaml sets, and updated from it on every start. The realm file every
+# environment imports has no public client, so an environment that forgets a setting never gets one.
 #
 # Runs as a one-shot container in docker-compose.yaml and inside the hosted image (start-hosted.sh), which sets
 # KEYCLOAK_ADMIN_URL to Keycloak in the same container.
@@ -64,8 +64,14 @@ else
   echo "Taldo login theme not installed; keeping Keycloak's theme"
 fi
 
-if [[ -n "${KEYCLOAK_TEST_CLIENT_FILE:-}" ]] && [[ "$(kcadm get clients -r "$REALM" -q clientId=taldo-test --fields id)" != *'"id"'* ]]; then
-  kcadm create clients -r "$REALM" -f "$KEYCLOAK_TEST_CLIENT_FILE"
+if [[ -n "${KEYCLOAK_TEST_CLIENT_FILE:-}" ]]; then
+  test_client_id=$(kcadm get clients -r "$REALM" -q clientId=taldo-test --fields id --format csv --noquotes)
+  if [[ -z "$test_client_id" ]]; then
+    kcadm create clients -r "$REALM" -f "$KEYCLOAK_TEST_CLIENT_FILE"
+  else
+    # Keeps a client created by an earlier start in step with the file.
+    kcadm update "clients/$test_client_id" -r "$REALM" -f "$KEYCLOAK_TEST_CLIENT_FILE"
+  fi
 fi
 
 echo "Realm $REALM configured"

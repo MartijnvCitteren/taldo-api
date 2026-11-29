@@ -136,7 +136,7 @@ The response goes back up the same way: domain object ─▶ response mapper ─
   |---------|------|------|
   | `postgres` (+ one-shot `postgres-init`) | 5433 | PostgreSQL 17, the newest major version Scaleway's managed database offers (ADR 0007). Databases `taldo_db` (the application, `local` profile), `keycloak_db` and `taldo_bff_db` (the BFF's sessions), all UTF-8. User `postgres`, password `Super_secret-123` (local only). Host port 5433 because a PostgreSQL installed on the host often holds 5432. |
   | `keycloak` | 8080 | Identity provider (ADR 0006), admin console with `admin`/`admin`. Realm `taldo` with clients `taldo-web` (confidential, the BFF) and `taldo-backend`, imported from `docker/keycloak/taldo-realm.json`, whose environment-specific values (redirect URIs, SMTP) are placeholders with the local values as defaults. The backend calls its Admin API as `taldo-backend`. A hosted environment runs its own image instead, see [deployment](deployment.md#keycloak). |
-  | `keycloak-config` (one-shot) | – | Applies the realm settings the import cannot express (`docker/keycloak/configure-realm.sh`), including the token and session lifetimes from `KEYCLOAK_ACCESS_TOKEN_LIFESPAN_SECONDS` (default 600), `KEYCLOAK_SSO_SESSION_IDLE_SECONDS` (default 86400) and `KEYCLOAK_SSO_SESSION_MAX_SECONDS` (default 129600). Creates the public client `taldo-test` (local only) from `docker/keycloak/taldo-test-client.json` when it is missing. |
+  | `keycloak-config` (one-shot) | – | Applies the realm settings the import cannot express (`docker/keycloak/configure-realm.sh`), including the token and session lifetimes from `KEYCLOAK_ACCESS_TOKEN_LIFESPAN_SECONDS` (default 600), `KEYCLOAK_SSO_SESSION_IDLE_SECONDS` (default 86400) and `KEYCLOAK_SSO_SESSION_MAX_SECONDS` (default 129600). Creates the public client `taldo-test` (local only) from `docker/keycloak/taldo-test-client.json`, or updates it from that file when it exists. |
   | `mailpit` | 8025 | Catches the mails Keycloak sends; web UI on `http://localhost:8025`. |
   | `taldo-api`, `taldo-bff` (profile `apps` only) | 8090, 8081 | The applications as their images, built from the jars in `target/` (`./mvnw package && docker compose --profile apps up --build`): a check of the images before they are pushed, see [deployment](deployment.md#running-the-images-locally). |
 
@@ -145,6 +145,17 @@ The response goes back up the same way: domain object ─▶ response mapper ─
   `identity/public-email-domains.txt`; `KeycloakRealmTest` fails and prints the new pattern when it does not.
   `KeycloakRealmAccessTokenTest` checks that the frontend's client keeps personal data out of the access token and puts
   the audience the backend accepts in it (see [identity](identity.md#access-token)).
+- **Calling taldo-api by hand** (Postman, `curl`): get a token from `taldo-test` with the password grant and call
+  `http://localhost:8090/api/v1` directly, without the BFF:
+
+  ```
+  curl -d grant_type=password -d client_id=taldo-test -d username=<e-mail> -d password=<password> \
+    http://localhost:8080/realms/taldo/protocol/openid-connect/token
+  ```
+
+  The token only carries `sub`; the user and company come from `app_user`, so a request needs no ids. The account
+  must exist and be verified first (register on the Keycloak login page, confirm the mail in Mailpit), and company
+  endpoints need `POST /onboarding` once. The token lasts 10 minutes.
 - **Schema management is `ddl-auto: update`**: Hibernate changes the schema from the entities on startup. There are no
   migrations. Any entity change is therefore a schema change and is flagged by `guardrail-diff` (`schema-change`).
   `update` never alters existing columns: a new `NOT NULL` column on a table with rows (such as `vacancy.language`) or a
