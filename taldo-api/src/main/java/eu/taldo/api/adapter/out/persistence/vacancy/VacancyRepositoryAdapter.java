@@ -4,6 +4,8 @@ import eu.taldo.api.adapter.out.persistence.identity.CompanyJpaRepository;
 import eu.taldo.api.adapter.out.persistence.vacancy.mapper.VacancyDescriptionJpaMapper;
 import eu.taldo.api.adapter.out.persistence.vacancy.mapper.VacancyJpaMapper;
 import eu.taldo.api.application.exception.VacancyModifiedConcurrentlyException;
+import eu.taldo.api.application.port.in.vacancy.command.ListVacanciesCommand;
+import eu.taldo.api.application.port.in.vacancy.query.VacancyPage;
 import eu.taldo.api.application.port.out.vacancy.VacancyRepository;
 import eu.taldo.api.domain.vacancy.Vacancy;
 import java.util.Optional;
@@ -11,7 +13,11 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.data.domain.OffsetScrollPosition;
+import org.springframework.data.domain.ScrollPosition;
+import org.springframework.data.domain.Window;
 import org.springframework.stereotype.Component;
 
 /**
@@ -88,5 +94,39 @@ public class VacancyRepositoryAdapter implements VacancyRepository {
   @Override
   public boolean existsByIdAndCompanyId(@NonNull UUID id, @NonNull UUID companyId) {
     return jpaRepository.existsByIdAndCompanyId(id, companyId);
+  }
+
+  /**
+   * Loads one page with an offset scroll: Spring Data reads one row past the limit to know whether
+   * a next page exists, and the offset it reports for the last row is where that page starts.
+   */
+  @Override
+  public VacancyPage findPage(@NonNull ListVacanciesCommand command) {
+    var matchingFilters = VacancyListQuery.matchingFilters(command);
+    Window<VacancyJpaEntity> window =
+        jpaRepository.findBy(
+            matchingFilters,
+            query ->
+                query
+                    .sortBy(VacancyListQuery.order(command))
+                    .limit(command.limit())
+                    .scroll(startOf(command)));
+    return new VacancyPage(
+        window.getContent().stream().map(jpaMapper::toDomain).toList(),
+        jpaRepository.count(VacancyListQuery.ofCompany(command.companyId())),
+        jpaRepository.count(matchingFilters),
+        nextOffset(window));
+  }
+
+  private static ScrollPosition startOf(ListVacanciesCommand command) {
+    var offset = command.offset();
+    return offset == null ? ScrollPosition.offset() : ScrollPosition.offset(offset);
+  }
+
+  private static @Nullable Long nextOffset(Window<VacancyJpaEntity> window) {
+    if (!window.hasNext()) {
+      return null;
+    }
+    return ((OffsetScrollPosition) window.positionAt(window.size() - 1)).getOffset();
   }
 }

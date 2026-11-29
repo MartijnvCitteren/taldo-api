@@ -10,6 +10,10 @@ import java.util.UUID;
 import lombok.Builder;
 import org.jspecify.annotations.Nullable;
 
+/**
+ * The filters, order and page of a vacancy listing. {@code offset} is where the page starts, as the
+ * previous page reported it; {@code null} is the first page.
+ */
 @Builder
 public record ListVacanciesCommand(
     UUID companyId,
@@ -23,7 +27,9 @@ public record ListVacanciesCommand(
     @Nullable Integer openDaysMax,
     @Nullable String contactPersonName,
     SortByEnum sortBy,
-    SortDirectionEnum sortDir) {
+    SortDirectionEnum sortDir,
+    @Nullable Long offset,
+    int limit) {
 
   /** An absent filter stays {@code null}; a given one is copied so the command cannot change. */
   public ListVacanciesCommand {

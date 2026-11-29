@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import eu.taldo.api.adapter.in.rest.vacancy.exception.InvalidVacancyListRequestException;
+import eu.taldo.api.adapter.in.rest.vacancy.mapper.OffsetCursor;
 import eu.taldo.api.application.port.in.identity.ActingUser;
 import eu.taldo.api.application.port.in.vacancy.query.SortByEnum;
 import eu.taldo.api.application.port.in.vacancy.query.SortDirectionEnum;
@@ -32,6 +34,8 @@ class ListRequestMapperTest {
     var createdTo = LocalDate.of(2026, 6, 30);
     var jobTitle = "Backend Engineer";
     var contactPersonName = "Sanne de Vries";
+    var offset = 30L;
+    var limit = 50;
 
     var result =
         mapper.toCommand(
@@ -45,7 +49,9 @@ class ListRequestMapperTest {
             30,
             contactPersonName,
             "jobTitle",
-            "ASC");
+            "ASC",
+            OffsetCursor.toCursor(offset),
+            limit);
 
     assertEquals(ACTING_USER.companyId(), result.companyId());
     assertEquals(ACTING_USER.userId(), result.userId());
@@ -65,14 +71,28 @@ class ListRequestMapperTest {
     assertEquals(contactPersonName, result.contactPersonName());
     assertEquals(SortByEnum.JOB_TITLE, result.sortBy());
     assertEquals(SortDirectionEnum.ASCENDING, result.sortDir());
+    assertEquals(offset, result.offset());
+    assertEquals(limit, result.limit());
   }
 
   @Test
-  @DisplayName("given no filters, when toCommand then filters stay null")
-  void givenNoFiltersWhenToCommandThenFiltersStayNull() {
+  @DisplayName("given no filters and no cursor, when toCommand then filters and offset stay null")
+  void givenNoFiltersAndNoCursorWhenToCommandThenFiltersAndOffsetStayNull() {
     var result =
         mapper.toCommand(
-            ACTING_USER, null, null, null, null, null, null, null, null, "createdAt", "DESC");
+            ACTING_USER,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            "createdAt",
+            "DESC",
+            null,
+            20);
 
     assertNull(result.jobTitle());
     assertNull(result.status());
@@ -82,6 +102,30 @@ class ListRequestMapperTest {
     assertNull(result.openDaysMin());
     assertNull(result.openDaysMax());
     assertNull(result.contactPersonName());
+    assertNull(result.offset());
+  }
+
+  @Test
+  @DisplayName("given drafts and archived, when toCommand then only drafts, as none is archived")
+  void givenDraftsAndArchivedWhenToCommandThenOnlyDrafts() {
+    var result =
+        mapper.toCommand(
+            ACTING_USER,
+            null,
+            List.of(VacancyStatus.DRAFT, VacancyStatus.ARCHIVED),
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            "createdAt",
+            "ASC",
+            null,
+            15);
+
+    assertEquals(
+        List.of(eu.taldo.api.domain.vacancy.valueobject.VacancyStatus.DRAFT), result.status());
   }
 
   @ParameterizedTest
@@ -107,20 +151,21 @@ class ListRequestMapperTest {
   @ValueSource(strings = {"status", "CREATED_AT", ""})
   @DisplayName("given an unknown sort field, when toSortBy then throws")
   void givenUnknownSortFieldWhenToSortByThenThrows(String sortBy) {
-    assertThrows(IllegalArgumentException.class, () -> mapper.toSortBy(sortBy));
+    assertThrows(InvalidVacancyListRequestException.class, () -> mapper.toSortBy(sortBy));
   }
 
   @ParameterizedTest
   @ValueSource(strings = {"asc", "DESCENDING", ""})
   @DisplayName("given an unknown sort direction, when toSortDirection then throws")
   void givenUnknownSortDirectionWhenToSortDirectionThenThrows(String sortDir) {
-    assertThrows(IllegalArgumentException.class, () -> mapper.toSortDirection(sortDir));
+    assertThrows(InvalidVacancyListRequestException.class, () -> mapper.toSortDirection(sortDir));
   }
 
   @Test
   @DisplayName("given the archived status, when toDomainStatus then throws")
   void givenArchivedStatusWhenToDomainStatusThenThrows() {
     assertThrows(
-        IllegalArgumentException.class, () -> mapper.toDomainStatus(VacancyStatus.ARCHIVED));
+        InvalidVacancyListRequestException.class,
+        () -> mapper.toDomainStatus(VacancyStatus.ARCHIVED));
   }
 }

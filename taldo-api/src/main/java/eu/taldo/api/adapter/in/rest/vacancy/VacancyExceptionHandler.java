@@ -1,6 +1,7 @@
 package eu.taldo.api.adapter.in.rest.vacancy;
 
 import eu.taldo.api.adapter.in.rest.vacancy.exception.InvalidVacancyDescriptionRequestException;
+import eu.taldo.api.adapter.in.rest.vacancy.exception.InvalidVacancyListRequestException;
 import eu.taldo.api.adapter.in.rest.vacancy.exception.InvalidVacancyUpdateRequestException;
 import eu.taldo.api.application.exception.VacancyModifiedConcurrentlyException;
 import eu.taldo.api.domain.vacancy.exception.VacancyNotFoundException;
@@ -77,6 +78,22 @@ public class VacancyExceptionHandler {
   ResponseEntity<ProblemDetails> handleInvalidVacancyUpdateRequestException(
       InvalidVacancyUpdateRequestException ex, HttpServletRequest request) {
     return validationFailed(ex.getField(), ex.getMessage(), request);
+  }
+
+  /**
+   * Turns a sort field or direction the contract does not list into an RFC 9457 400 problem
+   * response. The message names the rejected value, so it is not returned.
+   */
+  @ExceptionHandler(InvalidVacancyListRequestException.class)
+  ResponseEntity<ProblemDetails> handleInvalidVacancyListRequestException(
+      InvalidVacancyListRequestException ex, HttpServletRequest request) {
+    var problemDetails =
+        new ProblemDetails(Constants.VALIDATION_FAILED_TITLE, HttpStatus.BAD_REQUEST.value());
+    problemDetails.setDetail(Constants.INVALID_QUERY_PARAMETER_DETAIL);
+    problemDetails.setInstance(URI.create(request.getRequestURI()));
+    return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+        .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+        .body(problemDetails);
   }
 
   private static ResponseEntity<ProblemDetails> validationFailed(

@@ -1,8 +1,7 @@
 package eu.taldo.api.application.port.in.vacancy;
 
 import eu.taldo.api.application.port.in.vacancy.command.ListVacanciesCommand;
-import eu.taldo.api.domain.vacancy.Vacancy;
-import java.util.List;
+import eu.taldo.api.application.port.in.vacancy.query.VacancyPage;
 
 /**
  * Lists vacancies for the internal owner dashboard.
@@ -13,14 +12,15 @@ import java.util.List;
 public interface ListVacanciesUseCase {
 
   /**
-   * Returns the vacancies that match every filter set in the command, in the requested order.
+   * Returns one page of the company's vacancies that match every filter set in the command, in the
+   * requested order.
    *
    * <p>A filter that is {@code null} is not applied. Days open are derived from the publication
    * date at query time; they are not stored.
    *
-   * @param command the filters and the sort field and direction; the adapter has already validated
-   *     them
-   * @return the matching vacancies in the requested order, or an empty list when none match
+   * @param command the filters, the sort field and direction, and the page; the adapter has already
+   *     validated them
+   * @return the page, with an empty list of vacancies when none match
    */
-  List<Vacancy> listVacancies(ListVacanciesCommand command);
+  VacancyPage listVacancies(ListVacanciesCommand command);
 }

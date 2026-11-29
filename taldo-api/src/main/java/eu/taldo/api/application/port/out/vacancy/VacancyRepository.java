@@ -1,6 +1,8 @@
 package eu.taldo.api.application.port.out.vacancy;
 
 import eu.taldo.api.application.exception.VacancyModifiedConcurrentlyException;
+import eu.taldo.api.application.port.in.vacancy.command.ListVacanciesCommand;
+import eu.taldo.api.application.port.in.vacancy.query.VacancyPage;
 import eu.taldo.api.domain.vacancy.Vacancy;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,4 +26,10 @@ public interface VacancyRepository {
 
   /** Whether a vacancy exists for the company; cheaper than loading it for a frequent check. */
   boolean existsByIdAndCompanyId(UUID id, UUID companyId);
+
+  /**
+   * Finds one page of the command's company's vacancies that match its filters, in its order. Like
+   * {@link #findByIdAndCompanyId}, it never reaches another company's vacancies.
+   */
+  VacancyPage findPage(ListVacanciesCommand command);
 }
