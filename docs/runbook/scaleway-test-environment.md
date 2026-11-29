@@ -5,7 +5,8 @@ and `auth.test.taldo.eu` (Keycloak), with taldo-api and the BFF on a Private Net
 variables are described in [deployment](../application/deployment.md); this page is the order of work. Steps marked
 **Check** are things nobody has seen on Scaleway yet: note the outcome in this runbook or ADR 0010.
 
-Everything lives in region **Paris (`fr-par`)**, in one Scaleway Project of its own.
+Everything lives in region **Amsterdam (`nl-ams`)**, in one Scaleway Project of its own. The region matters: a Private
+Network exists within one region only, so a container in another region cannot reach the database.
 
 ## What you need
 
@@ -34,22 +35,31 @@ running container instance takes an address, twice during a redeploy.
 ## 3. Managed PostgreSQL
 
 1. Create a Database Instance: PostgreSQL 17, node `DB-DEV-S`, 10 GB Block Storage, no High Availability. Attach it to
-   the Private Network `taldo-test` and remove the public endpoint, so it is reachable from the Private Network only.
-2. Databases: `taldo_db`, `keycloak_db`, `taldo_bff_db`.
-3. Users, each with permission **All** on its own database only: `taldo_api` → `taldo_db`, `keycloak` → `keycloak_db`,
-   `taldo_bff` → `taldo_bff_db`. Hibernate (`ddl-auto: update`), Keycloak and Spring Session create their tables at
-   startup, so the user must be allowed to create tables in the `public` schema.
-4. Renew the TLS certificate (after the Private Network was attached, so it covers that endpoint), then download it as
-   `db-ca.pem`.
-5. **Check** which host names the certificate holds, and use one of those in every JDBC URL (`sslmode=verify-full`
-   compares the host in the URL with the certificate):
+   the Private Network `taldo-test`. Its private endpoint (IP and port `5432`) is on the instance's Private Network
+   tab; **the containers always connect through it**.
+2. The public endpoint is only for your own tools (psql, the IDE). Restrict its allowed IPs to your own IP (`/32`), or
+   remove it. Never allow `0.0.0.0/0`, and never point a container at it: Serverless Containers have no fixed outgoing
+   IP, so the allowlist refuses them. The public endpoint has a port of its own (e.g. `15077`), shown next to its IP.
+3. Databases: `taldo` (taldo-api), `bff` (taldo-bff), and Scaleway's default database `rdb` for Keycloak.
+4. Users, each with permission **All** on its own database only: `taldo_api` → `taldo`, `taldo_bff` → `bff`,
+   `keycloak` → `rdb`. Hibernate (`ddl-auto: update`), Keycloak and Spring Session create their tables at startup, so
+   the user must be allowed to create tables in the `public` schema.
+5. **Renew** the TLS certificate after the Private Network is attached, then download it as `db-ca.pem`. Only the
+   renewed certificate holds the private IP; without renewing, `verify-full` against the private endpoint fails.
+6. Check that the private IP is in the certificate (`sslmode=verify-full` compares the host in the JDBC URL with it):
 
    ```
    openssl x509 -in db-ca.pem -noout -ext subjectAltName
    ```
 
-   The database's name on the Private Network is `<instance-name>.taldo-test.internal`; its private IP is on the
-   instance's Private Network tab.
+   Seen on 2026-11-29: the public IPs, the public host name `rw-<id>.rdb.nl-ams.scw.cloud` and, after renewing, the
+   private IP as `IP Address:172.16.4.2`. No `.internal` host name: **every JDBC URL uses the private IP**.
+7. Optional, if you kept the public endpoint: check the certificate, a user, its password and its database from your
+   own machine before you configure any container. A `taldo=>` prompt means all four are right.
+
+   ```
+   psql "host=<public IP> port=<public port> dbname=taldo user=taldo_api sslmode=verify-full sslrootcert=db-ca.pem"
+   ```
 
 ## 4. Mail: Transactional Email
 
@@ -65,7 +75,7 @@ Container Registry → create a **private** namespace `taldo-test`. Then, from t
 `main`:
 
 ```
-REGISTRY=rg.fr-par.scw.cloud/taldo-test
+REGISTRY=rg.nl-ams.scw.cloud/taldo-test
 TAG=$(git rev-parse --short HEAD)
 echo "$SCW_SECRET_KEY" | docker login "$REGISTRY" -u nologin --password-stdin   # key of taldo-test-deploy
 
@@ -85,8 +95,17 @@ Serverless → Containers → create a namespace `taldo-test`. Create the contai
 of the one before. Put every password, secret and key under **secrets**, the rest under environment variables.
 
 Every container is attached to the Private Network `taldo-test`. Download the **private endpoint CA** once (a
-container's Network & Domains tab, or the Serverless Containers API) as `private-endpoint-ca.pem`. Base64 values are
-made with `base64 < file | tr -d '\n'`.
+container's Network & Domains tab, or the Serverless Containers API) as `private-endpoint-ca.pem`.
+
+`TRUSTED_CA_CERTS_BASE64` is our own variable, not a Spring one: the image's entry point adds its certificates to
+the JVM's truststore, which the JDBC driver uses through `sslfactory=…DefaultJavaSSLFactory`
+([deployment](../application/deployment.md#extra-certificate-authorities)). Its value is the output of a command run
+on your own machine, pasted into the console; a certificate is no secret, so it is an environment variable:
+
+```
+base64 < db-ca.pem | tr -d '\n' | pbcopy                          # copies the value to the clipboard
+pbpaste | base64 -d | openssl x509 -noout -ext subjectAltName     # check: shows the certificate's host names
+```
 
 ### 6.1 Keycloak
 
@@ -95,7 +114,7 @@ Image `taldo-keycloak`, port 8080, 1 vCPU, 2 GB, scaling min 0 / **max 1** (no c
 | Variable | Value |
 |----------|-------|
 | `KC_HOSTNAME` | `https://auth.test.taldo.eu` |
-| `KC_DB_URL` | `jdbc:postgresql://<db host from step 3>:5432/keycloak_db?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory` |
+| `KC_DB_URL` | `jdbc:postgresql://<db private IP from step 3>:5432/rdb?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory` |
 | `KC_DB_USERNAME` / `KC_DB_PASSWORD` (secret) | `keycloak` / its password |
 | `TRUSTED_CA_CERTS_BASE64` | base64 of `db-ca.pem` |
 | `KC_BOOTSTRAP_ADMIN_USERNAME` / `KC_BOOTSTRAP_ADMIN_PASSWORD` (secret) | an admin name / the generated password; keep this user, the start script logs in with it |
@@ -117,7 +136,7 @@ Image `taldo-api`, port 8090, 1 vCPU, 1 GB, scaling min 0 / max 1, **private end
 
 | Variable | Value |
 |----------|-------|
-| `SPRING_DATASOURCE_URL` | `jdbc:postgresql://<db host>:5432/taldo_db?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory` |
+| `SPRING_DATASOURCE_URL` | `jdbc:postgresql://<db private IP>:5432/taldo?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory` |
 | `SPRING_DATASOURCE_USERNAME` / `SPRING_DATASOURCE_PASSWORD` (secret) | `taldo_api` / its password |
 | `TRUSTED_CA_CERTS_BASE64` | base64 of `db-ca.pem` |
 | `KEYCLOAK_BASE_URL` | `https://auth.test.taldo.eu` |
@@ -132,7 +151,7 @@ Image `taldo-bff`, port 8081, 1 vCPU, 1 GB, scaling min 0 / max 1, **private end
 
 | Variable | Value |
 |----------|-------|
-| `SPRING_DATASOURCE_URL` | `jdbc:postgresql://<db host>:5432/taldo_bff_db?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory` |
+| `SPRING_DATASOURCE_URL` | `jdbc:postgresql://<db private IP>:5432/bff?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory` |
 | `SPRING_DATASOURCE_USERNAME` / `SPRING_DATASOURCE_PASSWORD` (secret) | `taldo_bff` / its password |
 | `TRUSTED_CA_CERTS_BASE64` | base64 of `db-ca.pem` and `private-endpoint-ca.pem` together (`cat db-ca.pem private-endpoint-ca.pem \| base64 \| tr -d '\n'`) |
 | `KEYCLOAK_ISSUER_URI` | `https://auth.test.taldo.eu/realms/taldo` |
@@ -172,6 +191,32 @@ Build and push the images with the new commit's tag (step 5), then change the im
 changed and deploy them. Keycloak imports the realm on its first start only: a later change to
 `docker/keycloak/taldo-realm.json` or to its placeholder variables (redirect URIs, SMTP) is made in the admin console
 as well. Settings of `configure-realm.sh` (lifetimes, required actions, theme) are applied on every start.
+
+**Renewing the database certificate** replaces it: download it again and update `TRUSTED_CA_CERTS_BASE64` on
+Keycloak, taldo-api and the BFF (the BFF's together with the private endpoint CA), then redeploy all three. Until
+then they cannot connect to the database.
+
+## Troubleshooting: the database connection
+
+`Unable to determine Dialect without JDBC metadata` (taldo-api, the BFF) means the application could not connect to
+the database: Hibernate asks the database which dialect to use. Never set `hibernate.dialect` to make it go away; the
+connection still fails, a step later.
+
+The cause is logged in a separate entry just before it: `Exception during pool initialization` (HikariCP) or `Could not
+obtain connection to query JDBC database metadata` (Hibernate). Cockpit lists the newest lines first, so the lines of
+one stack trace appear in reverse order. Filter the container's logs to find the cause:
+
+```
+|~ "org.postgresql|PKIX|SSL|refused|timed out|authentication|hostname|does not exist|UnknownHost"
+```
+
+| What you see | Cause |
+|--------------|-------|
+| No `Trusting 1 extra certificate authorities` at the start | `TRUSTED_CA_CERTS_BASE64` is not set on this container |
+| `PKIX path building failed` | The certificate in `TRUSTED_CA_CERTS_BASE64` is missing or old (renewing replaces it) |
+| `hostname … could not be verified` | The host in the JDBC URL is not in the certificate: use the private IP, after renewing (step 3) |
+| A timeout, about 10 seconds after `HikariPool-1 - Starting...` | The container cannot reach the database: not on the Private Network, in another region, or the URL points at the public endpoint |
+| `password authentication failed`, `database … does not exist` | User, password or database name; check them with psql (step 3) |
 
 ## Costs
 

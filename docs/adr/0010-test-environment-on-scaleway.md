@@ -1,6 +1,6 @@
 # ADR 0010 — The test environment runs on Scaleway Serverless Containers
 
-- **Status:** Accepted
+- **Status:** Accepted, revised 2026-11-29 (see "Revisions")
 - **Date:** 2026-11-28
 - **Revises:** ADR 0009, section 4 (the test hostnames, left open there).
 
@@ -14,7 +14,7 @@ with Scaleway's managed database in mind, and a Scaleway Container Registry exis
 
 ## Decision
 
-### 1. Scaleway Serverless Containers, region Paris
+### 1. Scaleway Serverless Containers, region Paris (Amsterdam since 2026-11-29, see "Revisions")
 
 Every component is its own Serverless Container in one namespace, in a Scaleway Project of its own for test, so test
 and production never share credentials, networks or databases.
@@ -36,7 +36,7 @@ which is what ADR 0009 asks of taldo-api. Calls go over HTTPS to the private end
 Scaleway's private-endpoint CA; the applications trust it through `TRUSTED_CA_CERTS_BASE64`
 (`docs/application/deployment.md`).
 
-### 3. Managed PostgreSQL on the same Private Network
+### 3. Managed PostgreSQL on the same Private Network (revised 2026-11-29, see "Revisions")
 
 One DB-DEV-S node (2 vCPU, 2 GB), PostgreSQL 17, without a public endpoint, holding `taldo_db`, `keycloak_db` and
 `taldo_bff_db`. Connections use TLS with `sslmode=verify-full` (ADR 0007), with the database's CA in
@@ -110,3 +110,24 @@ recorded in code. Infrastructure as code (OpenTofu) is reconsidered for producti
   instance busy until it is done.
 - **Network.** taldo-api is not reachable from the internet. For debugging, a developer reaches it only through the
   BFF, like the browser does.
+
+## Revisions
+
+### 2026-11-29 — what setting up the environment changed
+
+Recorded after the first deployment of taldo-api (maintainer decisions).
+
+- **Region Amsterdam (`nl-ams`), not Paris.** The environment was created in Amsterdam. Both are EU regions of the
+  same provider and nothing in this ADR depended on Paris, so the environment stays there. A Private Network exists
+  in one region only: every container and the database must be in the same region.
+- **The database keeps a public endpoint, restricted to the maintainer's IP.** It lets the maintainer reach the
+  database with psql or the IDE without a bastion or VPN. The containers never use it: Serverless Containers have no
+  fixed outgoing IP, so they connect through the private endpoint only. Accepted for test, which holds no customer
+  data: the database is reachable from one IP only, with TLS (`verify-full`) and a password. The original decision,
+  no public endpoint, stays the target for production.
+- **Database names** `taldo` (taldo-api), `bff` (taldo-bff) and Scaleway's default `rdb` (Keycloak), instead of
+  `taldo_db`, `taldo_bff_db` and `keycloak_db`.
+- **`verify-full` against the private IP.** Outcome of the runbook's check: after renewing, the database certificate
+  holds the private IP (`IP Address:172.16.4.2`) next to the public addresses, but no `.internal` host name. The JDBC
+  URLs therefore use the private IP; the certificate must be renewed after the Private Network is attached, and every
+  renewal means updating `TRUSTED_CA_CERTS_BASE64` on all containers that use the database.
