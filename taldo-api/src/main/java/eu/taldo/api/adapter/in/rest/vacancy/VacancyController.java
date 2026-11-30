@@ -11,6 +11,7 @@ import eu.taldo.api.adapter.in.rest.vacancy.mapper.response.VacancyResponseMappe
 import eu.taldo.api.adapter.in.rest.vacancy.validation.VacancyDescriptionContentValidator;
 import eu.taldo.api.adapter.in.rest.vacancy.validation.VacancyUpdateRequestValidator;
 import eu.taldo.api.application.port.in.vacancy.CreateVacancyUseCase;
+import eu.taldo.api.application.port.in.vacancy.GetVacancyUseCase;
 import eu.taldo.api.application.port.in.vacancy.ListVacanciesUseCase;
 import eu.taldo.api.application.port.in.vacancy.ManualVacancyDescriptionUseCase;
 import eu.taldo.api.application.port.in.vacancy.UpdateVacancyUseCase;
@@ -35,11 +36,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Only {@link #createVacancy}, {@link #listVacancies}, {@link #manualVacancyDescription} and {@link
- * #updateVacancy} are wired up so far; the description-generation operations live in {@code
- * VacancyDescriptionGenerationController}. The generated {@link VacancyApi} has no default methods
- * ({@code skipDefaultInterface}), so every other operation throws {@link
- * EndpointNotImplementedException}, which responds with 501 Not Implemented.
+ * Only {@link #createVacancy}, {@link #getVacancy}, {@link #listVacancies}, {@link
+ * #manualVacancyDescription} and {@link #updateVacancy} are wired up so far; the
+ * description-generation operations live in {@code VacancyDescriptionGenerationController}. The
+ * generated {@link VacancyApi} has no default methods ({@code skipDefaultInterface}), so every
+ * other operation throws {@link EndpointNotImplementedException}, which responds with 501 Not
+ * Implemented.
  */
 @Log4j2
 @RestController
@@ -57,6 +59,7 @@ public class VacancyController implements VacancyApi {
   private final UpdateVacancyUseCase updateVacancyUseCase;
   private final ListRequestMapper listRequestMapper;
   private final ListVacanciesUseCase listVacanciesUseCase;
+  private final GetVacancyUseCase getVacancyUseCase;
 
   @Override
   public ResponseEntity<VacancyResponse> createVacancy(VacancyCoreRequest vacancyCoreRequest) {
@@ -75,7 +78,8 @@ public class VacancyController implements VacancyApi {
 
   @Override
   public ResponseEntity<VacancyResponse> getVacancy(UUID id) {
-    throw new EndpointNotImplementedException("getVacancy");
+    var vacancy = getVacancyUseCase.getVacancy(AuthenticatedUser.actingUser().companyId(), id);
+    return ResponseEntity.ok(responseMapper.toVacancyResponse(vacancy));
   }
 
   @Override
