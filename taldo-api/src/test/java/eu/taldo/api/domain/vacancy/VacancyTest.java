@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import eu.taldo.api.domain.vacancy.exception.IllegalVacancyTransitionException;
 import eu.taldo.api.domain.vacancy.valueobject.HoursPerWeek;
 import eu.taldo.api.domain.vacancy.valueobject.Language;
 import eu.taldo.api.domain.vacancy.valueobject.Location;
@@ -15,12 +16,15 @@ import eu.taldo.api.domain.vacancy.valueobject.VacancyCategory;
 import eu.taldo.api.domain.vacancy.valueobject.VacancyDescription;
 import eu.taldo.api.domain.vacancy.valueobject.VacancyDescriptionSource;
 import eu.taldo.api.domain.vacancy.valueobject.VacancyStatus;
+import eu.taldo.api.domain.vacancy.valueobject.VacancyTransition;
 import eu.taldo.api.domain.vacancy.valueobject.WorkplaceType;
 import eu.taldo.api.testSupport.VacancyFactory;
 import java.math.BigDecimal;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class VacancyTest {
 
@@ -155,14 +159,50 @@ class VacancyTest {
     vacancy.setLocation(location);
     vacancy.setWorkplaceType(WorkplaceType.ONSITE);
     vacancy.setHoursPerWeek(hoursPerWeek);
-    vacancy.setStatus(VacancyStatus.CLOSED);
 
     assertEquals("Recruiter", vacancy.getJobTitle());
     assertEquals(VacancyCategory.HUMAN_RESOURCES, vacancy.getCategory());
     assertEquals(location, vacancy.getLocation());
     assertEquals(WorkplaceType.ONSITE, vacancy.getWorkplaceType());
     assertEquals(hoursPerWeek, vacancy.getHoursPerWeek());
-    assertEquals(VacancyStatus.CLOSED, vacancy.getStatus());
+  }
+
+  @ParameterizedTest(name = "{1} from {0} -> {2}")
+  @CsvSource({
+    "DRAFT, PUBLISH, PUBLISHED",
+    "DRAFT, CLOSE, CLOSED",
+    "PUBLISHED, FILL, FILLED",
+    "PUBLISHED, CLOSE, CLOSED"
+  })
+  @DisplayName("given a legal transition, when applied then the vacancy has the target status")
+  void givenLegalTransitionWhenAppliedThenVacancyHasTargetStatus(
+      VacancyStatus status, VacancyTransition transition, VacancyStatus expected) {
+    var vacancy = VacancyFactory.getFilledCoreVacancy().status(status).build();
+
+    vacancy.apply(transition);
+
+    assertEquals(expected, vacancy.getStatus());
+  }
+
+  @ParameterizedTest(name = "{1} from {0}")
+  @CsvSource({
+    "DRAFT, FILL",
+    "PUBLISHED, PUBLISH",
+    "FILLED, PUBLISH",
+    "FILLED, FILL",
+    "FILLED, CLOSE",
+    "CLOSED, PUBLISH",
+    "CLOSED, FILL",
+    "CLOSED, CLOSE"
+  })
+  @DisplayName(
+      "given an illegal transition, when applied then throws and the status stays the same")
+  void givenIllegalTransitionWhenAppliedThenThrowsAndStatusStaysTheSame(
+      VacancyStatus status, VacancyTransition transition) {
+    var vacancy = VacancyFactory.getFilledCoreVacancy().status(status).build();
+
+    assertThrows(IllegalVacancyTransitionException.class, () -> vacancy.apply(transition));
+    assertEquals(status, vacancy.getStatus());
   }
 
   @Test

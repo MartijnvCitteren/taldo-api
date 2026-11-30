@@ -2,6 +2,7 @@ package eu.taldo.api.domain.vacancy;
 
 import eu.taldo.api.domain.BaseObject;
 import eu.taldo.api.domain.UuidV7Generator;
+import eu.taldo.api.domain.vacancy.exception.IllegalVacancyTransitionException;
 import eu.taldo.api.domain.vacancy.valueobject.ContactPerson;
 import eu.taldo.api.domain.vacancy.valueobject.HoursPerWeek;
 import eu.taldo.api.domain.vacancy.valueobject.Language;
@@ -10,6 +11,7 @@ import eu.taldo.api.domain.vacancy.valueobject.Offer;
 import eu.taldo.api.domain.vacancy.valueobject.VacancyCategory;
 import eu.taldo.api.domain.vacancy.valueobject.VacancyDescription;
 import eu.taldo.api.domain.vacancy.valueobject.VacancyStatus;
+import eu.taldo.api.domain.vacancy.valueobject.VacancyTransition;
 import eu.taldo.api.domain.vacancy.valueobject.WorkplaceType;
 import java.time.LocalDateTime;
 import java.util.Objects;
@@ -135,8 +137,18 @@ public class Vacancy extends BaseObject {
     return status;
   }
 
-  public void setStatus(VacancyStatus status) {
-    this.status = status;
+  /**
+   * Moves the vacancy to the transition's target status. The status only changes through a
+   * transition, so a vacancy never skips a step of its lifecycle.
+   *
+   * @throws IllegalVacancyTransitionException if the transition is not legal from the current
+   *     status
+   */
+  public void apply(VacancyTransition transition) {
+    if (!transition.isAllowedFrom(status)) {
+      throw new IllegalVacancyTransitionException(id, status, transition);
+    }
+    status = transition.getTarget();
   }
 
   public VacancyDescription getDescription() {

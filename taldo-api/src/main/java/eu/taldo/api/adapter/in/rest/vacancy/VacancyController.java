@@ -14,7 +14,9 @@ import eu.taldo.api.application.port.in.vacancy.CreateVacancyUseCase;
 import eu.taldo.api.application.port.in.vacancy.GetVacancyUseCase;
 import eu.taldo.api.application.port.in.vacancy.ListVacanciesUseCase;
 import eu.taldo.api.application.port.in.vacancy.ManualVacancyDescriptionUseCase;
+import eu.taldo.api.application.port.in.vacancy.TransitionVacancyUseCase;
 import eu.taldo.api.application.port.in.vacancy.UpdateVacancyUseCase;
+import eu.taldo.api.domain.vacancy.valueobject.VacancyTransition;
 import eu.taldo.api.vacancy.adapter.in.rest.VacancyApi;
 import eu.taldo.api.vacancy.adapter.in.web.contract.VacancyCategory;
 import eu.taldo.api.vacancy.adapter.in.web.contract.VacancyCoreRequest;
@@ -37,11 +39,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Only {@link #createVacancy}, {@link #getVacancy}, {@link #listVacancies}, {@link
- * #manualVacancyDescription} and {@link #updateVacancy} are wired up so far; the
- * description-generation operations live in {@code VacancyDescriptionGenerationController}. The
- * generated {@link VacancyApi} has no default methods ({@code skipDefaultInterface}), so every
- * other operation throws {@link EndpointNotImplementedException}, which responds with 501 Not
- * Implemented.
+ * #manualVacancyDescription}, {@link #transitionVacancy} and {@link #updateVacancy} are wired up so
+ * far; the description-generation operations live in {@code
+ * VacancyDescriptionGenerationController}. The generated {@link VacancyApi} has no default methods
+ * ({@code skipDefaultInterface}), so every other operation throws {@link
+ * EndpointNotImplementedException}, which responds with 501 Not Implemented.
  */
 @Log4j2
 @RestController
@@ -60,6 +62,7 @@ public class VacancyController implements VacancyApi {
   private final ListRequestMapper listRequestMapper;
   private final ListVacanciesUseCase listVacanciesUseCase;
   private final GetVacancyUseCase getVacancyUseCase;
+  private final TransitionVacancyUseCase transitionVacancyUseCase;
 
   @Override
   public ResponseEntity<VacancyResponse> createVacancy(VacancyCoreRequest vacancyCoreRequest) {
@@ -130,7 +133,11 @@ public class VacancyController implements VacancyApi {
   @Override
   public ResponseEntity<VacancyResponse> transitionVacancy(
       UUID id, VacancyTransitionRequest vacancyTransitionRequest) {
-    throw new EndpointNotImplementedException("transitionVacancy");
+    var transition = VacancyTransition.valueOf(vacancyTransitionRequest.getAction().name());
+    var vacancy =
+        transitionVacancyUseCase.transitionVacancy(
+            AuthenticatedUser.actingUser().companyId(), id, transition);
+    return ResponseEntity.ok(responseMapper.toVacancyResponse(vacancy));
   }
 
   @Override

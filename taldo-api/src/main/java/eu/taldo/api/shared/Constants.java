@@ -23,6 +23,10 @@ public class Constants {
   public static final String VACANCY_MODIFIED_CONCURRENTLY_DETAIL =
       "The vacancy was changed by someone else in the meantime. Reload it and make your change"
           + " again.";
+  public static final String ILLEGAL_TRANSITION_TITLE = "Status change not allowed";
+  public static final String ILLEGAL_TRANSITION_DETAIL =
+      "The vacancy cannot make this status change from its current status. Reload it to see its"
+          + " current status.";
   public static final String NOT_IMPLEMENTED_TITLE = "Not implemented";
   public static final String GENERATION_FAILED_TITLE = "Description generation failed";
   public static final String GENERATION_REJECTED_DETAIL =

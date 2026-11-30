@@ -35,8 +35,13 @@ leading `00` becomes `+`, and in an international number the trunk prefix `(0)` 
 derived. Normalising twice gives the same value. Its shape (6–15 digits, separators only) is checked against the
 contract before it gets here.
 
-The aggregate has no behaviour beyond construction and setters yet: no status transitions, no rule that
-`minHours <= maxHours`. Add such rules to the aggregate when the use case that needs them is built.
+The status only changes through `Vacancy.apply(VacancyTransition)`; there is no status setter. `VacancyTransition`
+names the target status and the statuses it may start from: `PUBLISH` (`DRAFT` → `PUBLISHED`), `FILL` (`PUBLISHED` →
+`FILLED`), `CLOSE` (`DRAFT` or `PUBLISHED` → `CLOSED`). Any other combination throws
+`IllegalVacancyTransitionException` and leaves the status unchanged. `FILLED` and `CLOSED` are final.
+
+Beyond that the aggregate has setters only: no rule that `minHours <= maxHours`. Add such rules to the aggregate when
+the use case that needs them is built.
 
 ## Implemented use cases
 
@@ -122,15 +127,24 @@ on the sort field are ordered by id, so a page boundary never repeats or skips o
 contract, so it can become a keyset cursor without breaking clients. A cursor that cannot be read starts at the first
 page instead of failing.
 
+### Change the status — `POST /vacancy/{id}/transitions`
+
+All status changes go through this one endpoint, with a body `{"action": "PUBLISH" | "FILL" | "CLOSE"}`.
+
+1. Bean validation rejects a missing or unknown `action` with `400`.
+2. The controller maps the contract action to the domain `VacancyTransition` by name.
+3. `TransitionVacancyService` loads the vacancy (`404`), applies the transition and saves it (`409`
+   `ConcurrentModification` on a concurrent change).
+4. Returns `200` with the `VacancyResponse` in its new status. A transition that is not legal from the current status
+   is `409` (`Conflict`, title "Status change not allowed"); the response does not name the current status, the
+   client reloads the vacancy for that.
+
+Publishing only changes the status: nothing goes to a job board yet (epic 4).
+
 ## Contract-only operations
 
-The contract also defines delete (soft delete, status `ARCHIVED`) and status transitions. None of these is
-implemented: the controller answers them with `501` problem details (`EndpointNotImplementedException`). The domain
-has no `ARCHIVED` status yet.
-
-All status transitions go through one endpoint, `POST /vacancy/{id}/transitions`, with a body
-`{"action": "PUBLISH" | "FILL" | "CLOSE"}`. Bean validation rejects a missing or unknown `action` with `400` before
-the `501`. The contract declares `409` (`Conflict`) for an action that is illegal from the current status.
+The contract also defines delete (soft delete, status `ARCHIVED`). It is not implemented: the controller answers it
+with `501` problem details (`EndpointNotImplementedException`). The domain has no `ARCHIVED` status yet.
 
 ## Persistence
 
