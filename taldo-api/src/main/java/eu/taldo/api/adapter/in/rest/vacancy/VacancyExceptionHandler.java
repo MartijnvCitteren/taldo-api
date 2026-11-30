@@ -4,6 +4,7 @@ import eu.taldo.api.adapter.in.rest.vacancy.exception.InvalidVacancyDescriptionR
 import eu.taldo.api.adapter.in.rest.vacancy.exception.InvalidVacancyListRequestException;
 import eu.taldo.api.adapter.in.rest.vacancy.exception.InvalidVacancyUpdateRequestException;
 import eu.taldo.api.application.exception.VacancyModifiedConcurrentlyException;
+import eu.taldo.api.domain.vacancy.exception.IllegalVacancyTransitionException;
 import eu.taldo.api.domain.vacancy.exception.VacancyNotFoundException;
 import eu.taldo.api.shared.Constants;
 import eu.taldo.api.vacancy.adapter.in.web.contract.ProblemDetails;
@@ -53,6 +54,20 @@ public class VacancyExceptionHandler {
         new ProblemDetails(
             Constants.VACANCY_MODIFIED_CONCURRENTLY_TITLE, HttpStatus.CONFLICT.value());
     problemDetails.setDetail(Constants.VACANCY_MODIFIED_CONCURRENTLY_DETAIL);
+    problemDetails.setInstance(URI.create(request.getRequestURI()));
+
+    return ResponseEntity.status(HttpStatus.CONFLICT)
+        .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+        .body(problemDetails);
+  }
+
+  /** Turns a transition that is not legal from the vacancy's status into a 409 problem response. */
+  @ExceptionHandler(IllegalVacancyTransitionException.class)
+  ResponseEntity<ProblemDetails> handleIllegalVacancyTransitionException(
+      IllegalVacancyTransitionException ex, HttpServletRequest request) {
+    var problemDetails =
+        new ProblemDetails(Constants.ILLEGAL_TRANSITION_TITLE, HttpStatus.CONFLICT.value());
+    problemDetails.setDetail(Constants.ILLEGAL_TRANSITION_DETAIL);
     problemDetails.setInstance(URI.create(request.getRequestURI()));
 
     return ResponseEntity.status(HttpStatus.CONFLICT)
