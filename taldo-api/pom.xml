@@ -16,7 +16,7 @@
   <description>Taldo - making recruitment easy</description>
 
   <properties>
-    <openapi-generator.version>7.27.0</openapi-generator.version>
+    <openapi-generator.version>7.28.0</openapi-generator.version>
     <vacancy-api.spec>${project.basedir}/../taldo-contracts/src/main/java/eu/taldo/contracts/VacancyApi.yml
     </vacancy-api.spec>
     <identity-api.spec>${project.basedir}/../taldo-contracts/src/main/java/eu/taldo/contracts/IdentityApi.yml
