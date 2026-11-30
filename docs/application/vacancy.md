@@ -51,6 +51,12 @@ Every use case acts for a company: the REST adapter passes the acting user's com
 workplace type, min/max hours per week), stamps `createdAt` from the `Clock`, and saves it. Returns `201` with the `VacancyResponse`.
 The rest of the vacancy is added in later steps; this is the "staged creation" the contract describes.
 
+### Get a vacancy — `GET /vacancy/{id}`
+
+`GetVacancyService` (read-only transaction) loads the vacancy through `findByIdAndCompanyId` and returns `200` with the
+`VacancyResponse`, the same representation `POST` and `PATCH` return. An unknown id or another company's vacancy is
+`404`; an id that is not a UUID is `400`.
+
 ### Set a manual description — `POST /vacancy/{id}/description`
 
 1. `VacancyDescriptionContentValidator` rejects raw HTML/script-like tags and control characters (newline, carriage
@@ -118,7 +124,7 @@ page instead of failing.
 
 ## Contract-only operations
 
-The contract also defines get, delete (soft delete, status `ARCHIVED`) and status transitions. None of these is
+The contract also defines delete (soft delete, status `ARCHIVED`) and status transitions. None of these is
 implemented: the controller answers them with `501` problem details (`EndpointNotImplementedException`). The domain
 has no `ARCHIVED` status yet.
 
