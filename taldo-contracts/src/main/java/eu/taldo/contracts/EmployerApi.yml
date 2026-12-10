@@ -30,8 +30,8 @@ paths:
       summary: Get the logged-in user's employer
       description: >
         Everything Taldo knows about the employer of the logged-in user. Every field is always present: one that has
-        not been filled in yet is `null`. Right after onboarding that is every field but `name`, `emailDomain` and the
-        audit fields.
+        not been filled in yet is `null`. Right after onboarding that is every field but `name`, `emailDomain`,
+        `createdAt` and `lastModifiedAt`.
       responses:
         '200':
           description: The employer of the logged-in user.
@@ -65,7 +65,6 @@ paths:
                       facebook: https://www.facebook.com/acmelogistics
                     createdAt: '2026-11-02T09:14:03+01:00'
                     lastModifiedAt: '2026-12-08T16:40:21+01:00'
-                    lastModifiedBy: 019a6f2e-4b90-7a11-8f2c-1d2e3f4a5b6c
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -335,8 +334,9 @@ components:
       type: object
       description: >
         The employer. Every field is always present; `description`, `address`, `registration` and `links` are `null`
-        until the admin fills them in. The employer's id is internal and not part of the response.
-      required: [name, emailDomain, createdAt, lastModifiedAt, lastModifiedBy]
+        until the admin fills them in. The employer's id and the id of the user who last changed it are internal
+        and not part of the response.
+      required: [name, emailDomain, createdAt, lastModifiedAt]
       properties:
         name:
           $ref: '#/components/schemas/EmployerName'
@@ -362,11 +362,6 @@ components:
         lastModifiedAt:
           type: string
           format: date-time
-          readOnly: true
-        lastModifiedBy:
-          type: string
-          format: uuid
-          description: The id of the user who last created or changed the employer.
           readOnly: true
 
     EmployerUpdateRequest:
