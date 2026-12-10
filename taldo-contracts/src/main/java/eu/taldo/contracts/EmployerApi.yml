@@ -29,8 +29,9 @@ paths:
       tags: [Employer]
       summary: Get the logged-in user's employer
       description: >
-        Everything Taldo knows about the employer of the logged-in user. A new employer only has `name` and
-        `emailDomain` (and the audit fields); every section the users have not filled in yet is absent.
+        Everything Taldo knows about the employer of the logged-in user. Every field is always present: one that has
+        not been filled in yet is `null`. Right after onboarding that is every field but `name`, `emailDomain` and the
+        audit fields.
       responses:
         '200':
           description: The employer of the logged-in user.
@@ -40,9 +41,8 @@ paths:
                 $ref: '#/components/schemas/EmployerResponse'
               examples:
                 complete:
-                  summary: An employer whose users filled in every section
+                  summary: An employer whose admin filled in every section
                   value:
-                    id: 019a6f2e-4c1b-7d3e-9a52-6b8c0d1e2f30
                     name: Acme Logistics B.V.
                     emailDomain: acme-logistics.nl
                     description: >
@@ -66,15 +66,6 @@ paths:
                     createdAt: '2026-11-02T09:14:03+01:00'
                     lastModifiedAt: '2026-12-08T16:40:21+01:00'
                     lastModifiedBy: 019a6f2e-4b90-7a11-8f2c-1d2e3f4a5b6c
-                justOnboarded:
-                  summary: An employer right after its first user onboarded
-                  value:
-                    id: 019a6f2e-4c1b-7d3e-9a52-6b8c0d1e2f30
-                    name: Acme-logistics
-                    emailDomain: acme-logistics.nl
-                    createdAt: '2026-11-02T09:14:03+01:00'
-                    lastModifiedAt: '2026-11-02T09:14:03+01:00'
-                    lastModifiedBy: 019a6f2e-4b90-7a11-8f2c-1d2e3f4a5b6c
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -97,8 +88,11 @@ paths:
         only replaced.
 
 
-        `emailDomain` cannot be changed: it decides which users belong to the employer. Every active user of the
-        employer may change it.
+        `emailDomain` cannot be changed: it decides which users belong to the employer.
+
+
+        Only an admin of the employer may change it. Today that is its owner, the user who created it at onboarding
+        (`membership: OWNER` in `GET /me`); any other user gets `403` and nothing changes.
       requestBody:
         required: true
         content:
@@ -107,11 +101,11 @@ paths:
               $ref: '#/components/schemas/EmployerUpdateRequest'
             examples:
               correctName:
-                summary: A user corrects the name derived from the e-mail domain
+                summary: The admin corrects the name derived from the e-mail domain
                 value:
                   name: Acme Logistics B.V.
               completeProfile:
-                summary: A user fills in the address, registration numbers and links
+                summary: The admin fills in the address, registration numbers and links
                 value:
                   address:
                     street: Ringbaan-West
@@ -127,7 +121,7 @@ paths:
                     website: https://www.acme-logistics.nl
                     linkedIn: https://www.linkedin.com/company/acme-logistics
               describe:
-                summary: A user describes what the employer does
+                summary: The admin describes what the employer does
                 value:
                   description: >
                     Acme Logistics is a family-owned logistics company in Tilburg with 120 employees. We store and
@@ -144,7 +138,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          $ref: '#/components/responses/Forbidden'
+          $ref: '#/components/responses/NotEmployerAdmin'
         '409':
           $ref: '#/components/responses/ConcurrentModification'
         '415':
@@ -190,6 +184,14 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/ProblemDetails'
+    NotEmployerAdmin:
+      description: >
+        The user may not change the employer: they are not its admin, or the account has no access to its employer
+        yet (not onboarded, or waiting for approval). Nothing has changed.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
     ConcurrentModification:
       description: >
         The employer was changed by someone else while this request was processed. Reload it and make the change
@@ -220,11 +222,6 @@ components:
             $ref: '#/components/schemas/ProblemDetails'
 
   schemas:
-    EmployerId:
-      type: string
-      format: uuid
-      readOnly: true
-
     EmployerName:
       type: string
       description: >
@@ -337,11 +334,10 @@ components:
     EmployerResponse:
       type: object
       description: >
-        The employer. `description`, `address`, `registration` and `links` are absent until a user fills them in.
-      required: [id, name, emailDomain, createdAt, lastModifiedAt, lastModifiedBy]
+        The employer. Every field is always present; `description`, `address`, `registration` and `links` are `null`
+        until the admin fills them in. The employer's id is internal and not part of the response.
+      required: [name, emailDomain, createdAt, lastModifiedAt, lastModifiedBy]
       properties:
-        id:
-          $ref: '#/components/schemas/EmployerId'
         name:
           $ref: '#/components/schemas/EmployerName'
         emailDomain:
