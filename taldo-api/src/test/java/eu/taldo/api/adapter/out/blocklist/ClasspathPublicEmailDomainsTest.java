@@ -40,8 +40,8 @@ class ClasspathPublicEmailDomainsTest {
   @ParameterizedTest
   @ValueSource(strings = {"acme.nl", "taldo.eu", "sub.gmail.com.acme.nl", "mygmail.com"})
   @DisplayName(
-      "given a company domain, when checked against the shipped list then it is not public")
-  void givenCompanyDomainWhenCheckedAgainstShippedListThenItIsNotPublic(String domain) {
+      "given an employer domain, when checked against the shipped list then it is not public")
+  void givenEmployerDomainWhenCheckedAgainstShippedListThenItIsNotPublic(String domain) {
     assertFalse(shippedList.contains(domain));
   }
 

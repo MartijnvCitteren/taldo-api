@@ -1,6 +1,6 @@
--- 25 vacancies to list, in two companies. Runs after identity-acme.sql, which seeds the companies
--- and their users. A vacancy belongs to a company, not to a user: every active user of a company
--- sees all of its vacancies, and nobody sees another company's.
+-- 25 vacancies to list, in two employers. Runs after identity-acme.sql, which seeds the employers
+-- and their users. A vacancy belongs to an employer, not to a user: every active user of an employer
+-- sees all of its vacancies, and nobody sees another employer's.
 --
 -- The vacancy number is the last part of its id (…-000000000001 is vacancy 1), so the tests can
 -- name the vacancies they expect. The columns no test filters on (language, location, hours) are
@@ -10,7 +10,7 @@ delete from vacancy_description_jpa_entity;
 delete from vacancy_jpa_entity;
 
 -- =================================================================================================
--- Company 1: Acme (acme.nl) — vacancies 1-20, numbered in order of creation
+-- Employer 1: Acme (acme.nl) — vacancies 1-20, numbered in order of creation
 --   Anna de Vries, owner, active ............ sees all 20
 --   Piet Jansen, waiting for approval ....... sees none: 403
 --
@@ -20,7 +20,7 @@ delete from vacancy_jpa_entity;
 --   7 and 12 sit on the edges of February (Feb 1 00:00 and Feb 28 23:59).
 -- =================================================================================================
 insert into vacancy_jpa_entity
-  (id, company_id, job_title, category, status, contact_person_name, contact_person_email,
+  (id, employer_id, job_title, category, status, contact_person_name, contact_person_email,
    created_at, last_modified_at, language, country, city, workplace_type, min_hours, max_hours)
 select v.id, '0199c9a0-0000-7000-8000-00000000a001', v.job_title, v.category, v.status,
        v.contact_person_name,
@@ -52,14 +52,14 @@ from (values
 ) as v (id, job_title, category, status, contact_person_name, created_at);
 
 -- =================================================================================================
--- Company 2: Initech (initech.nl) — vacancies 21-25
+-- Employer 2: Initech (initech.nl) — vacancies 21-25
 --   Bram Visser, owner, active .............. sees these 5 only
 --
 -- 21 and 22 copy the job titles of Acme's 1 and 3, and 21 has Acme's contact person, so a filter
--- that leaks across companies shows up in Anna's results.
+-- that leaks across employers shows up in Anna's results.
 -- =================================================================================================
 insert into vacancy_jpa_entity
-  (id, company_id, job_title, category, status, contact_person_name, contact_person_email,
+  (id, employer_id, job_title, category, status, contact_person_name, contact_person_email,
    created_at, last_modified_at, language, country, city, workplace_type, min_hours, max_hours)
 select v.id, '0199c9a0-0000-7000-8000-00000000b001', v.job_title, v.category, v.status,
        v.contact_person_name,

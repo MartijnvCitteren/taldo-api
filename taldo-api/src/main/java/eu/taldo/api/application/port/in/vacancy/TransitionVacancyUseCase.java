@@ -9,10 +9,10 @@ import java.util.UUID;
 public interface TransitionVacancyUseCase {
 
   /**
-   * Moves a vacancy of the company to its next status.
+   * Moves a vacancy of the employer to its next status.
    *
-   * @throws VacancyNotFoundException if the vacancy does not exist or belongs to another company
+   * @throws VacancyNotFoundException if the vacancy does not exist or belongs to another employer
    * @throws IllegalVacancyTransitionException if the transition is not legal from its status
    */
-  Vacancy transitionVacancy(UUID companyId, UUID vacancyId, VacancyTransition transition);
+  Vacancy transitionVacancy(UUID employerId, UUID vacancyId, VacancyTransition transition);
 }

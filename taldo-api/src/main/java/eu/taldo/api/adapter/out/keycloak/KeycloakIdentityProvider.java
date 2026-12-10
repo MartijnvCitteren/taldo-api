@@ -69,11 +69,11 @@ class KeycloakIdentityProvider implements IdentityProvider {
    * its exact domain, which Keycloak keeps unique across organizations.
    */
   @Override
-  public String findOrCreateOrganization(String emailDomain, UUID companyId) {
+  public String findOrCreateOrganization(String emailDomain, UUID employerId) {
     return callKeycloak(
         "find or create organization",
         () -> {
-          var created = createOrganization(emailDomain, companyId);
+          var created = createOrganization(emailDomain, employerId);
           if (created.getStatusCode().isSameCodeAs(HttpStatus.CONFLICT)) {
             return findOrganizationId(emailDomain);
           }
@@ -111,12 +111,12 @@ class KeycloakIdentityProvider implements IdentityProvider {
         Boolean.TRUE.equals(user.emailVerified()));
   }
 
-  private ResponseEntity<Void> createOrganization(String emailDomain, UUID companyId) {
+  private ResponseEntity<Void> createOrganization(String emailDomain, UUID employerId) {
     return restClient
         .post()
         .uri("/organizations")
         .contentType(MediaType.APPLICATION_JSON)
-        .body(KeycloakOrganization.of(emailDomain, companyId.toString()))
+        .body(KeycloakOrganization.of(emailDomain, employerId.toString()))
         .retrieve()
         .onStatus(status -> status.isSameCodeAs(HttpStatus.CONFLICT), (request, response) -> {})
         .toBodilessEntity();

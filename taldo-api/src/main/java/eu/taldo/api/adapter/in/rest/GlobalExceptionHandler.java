@@ -208,18 +208,18 @@ public class GlobalExceptionHandler {
   }
 
   /**
-   * Answers {@code 403} to an authenticated account without company access: it has no Taldo user
+   * Answers {@code 403} to an authenticated account without employer access: it has no Taldo user
    * yet, or its user waits for approval (ADR 0006, revision 2026-11-21, point 5). The only source
-   * today is the {@code COMPANY_ACCESS} rule in {@code SecurityConfig}; logged at {@code info}, as
-   * a frontend that calls company endpoints before onboarding is not an attack.
+   * today is the {@code EMPLOYER_ACCESS} rule in {@code SecurityConfig}; logged at {@code info}, as
+   * a frontend that calls employer endpoints before onboarding is not an attack.
    */
   @ExceptionHandler(AccessDeniedException.class)
   ResponseEntity<ProblemDetails> handleAccessDeniedException(
       AccessDeniedException ex, HttpServletRequest request) {
-    log.info("No company access for {} {}", request.getMethod(), request.getRequestURI());
+    log.info("No employer access for {} {}", request.getMethod(), request.getRequestURI());
     var problemDetails =
-        new ProblemDetails(Constants.COMPANY_ACCESS_DENIED_TITLE, HttpStatus.FORBIDDEN.value());
-    problemDetails.setDetail(Constants.COMPANY_ACCESS_DENIED_DETAIL);
+        new ProblemDetails(Constants.EMPLOYER_ACCESS_DENIED_TITLE, HttpStatus.FORBIDDEN.value());
+    problemDetails.setDetail(Constants.EMPLOYER_ACCESS_DENIED_DETAIL);
     problemDetails.setInstance(URI.create(request.getRequestURI()));
     return ResponseEntity.status(HttpStatus.FORBIDDEN)
         .contentType(MediaType.APPLICATION_PROBLEM_JSON)

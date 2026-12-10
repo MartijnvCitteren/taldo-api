@@ -68,7 +68,8 @@ public class VacancyController implements VacancyApi {
   public ResponseEntity<VacancyResponse> createVacancy(VacancyCoreRequest vacancyCoreRequest) {
     log.info("Received creation request: {}", vacancyCoreRequest);
     var createCoreVacancyCommand =
-        coreRequestMapper.toCommand(AuthenticatedUser.actingUser().companyId(), vacancyCoreRequest);
+        coreRequestMapper.toCommand(
+            AuthenticatedUser.actingUser().employerId(), vacancyCoreRequest);
     var coreVacancy = createVacancyUseCase.createCoreVacancy(createCoreVacancyCommand);
     var response = responseMapper.toVacancyResponse(coreVacancy);
     return ResponseEntity.status(HttpStatus.CREATED).body(response);
@@ -81,7 +82,7 @@ public class VacancyController implements VacancyApi {
 
   @Override
   public ResponseEntity<VacancyResponse> getVacancy(UUID id) {
-    var vacancy = getVacancyUseCase.getVacancy(AuthenticatedUser.actingUser().companyId(), id);
+    var vacancy = getVacancyUseCase.getVacancy(AuthenticatedUser.actingUser().employerId(), id);
     return ResponseEntity.ok(responseMapper.toVacancyResponse(vacancy));
   }
 
@@ -124,7 +125,7 @@ public class VacancyController implements VacancyApi {
     descriptionContentValidator.validate(vacancyDescriptionRequest);
     var command =
         descriptionRequestMapper.toCommand(
-            AuthenticatedUser.actingUser().companyId(), id, vacancyDescriptionRequest);
+            AuthenticatedUser.actingUser().employerId(), id, vacancyDescriptionRequest);
     var vacancy = manualVacancyDescriptionUseCase.setManualDescription(command);
     var response = descriptionResponseMapper.toResponse(vacancy.getDescription());
     return ResponseEntity.status(HttpStatus.CREATED).body(response);
@@ -136,7 +137,7 @@ public class VacancyController implements VacancyApi {
     var transition = VacancyTransition.valueOf(vacancyTransitionRequest.getAction().name());
     var vacancy =
         transitionVacancyUseCase.transitionVacancy(
-            AuthenticatedUser.actingUser().companyId(), id, transition);
+            AuthenticatedUser.actingUser().employerId(), id, transition);
     return ResponseEntity.ok(responseMapper.toVacancyResponse(vacancy));
   }
 
@@ -146,7 +147,7 @@ public class VacancyController implements VacancyApi {
     updateRequestValidator.validate(vacancyUpdateRequest);
     var command =
         updateRequestMapper.toCommand(
-            AuthenticatedUser.actingUser().companyId(), id, vacancyUpdateRequest);
+            AuthenticatedUser.actingUser().employerId(), id, vacancyUpdateRequest);
     var vacancy = updateVacancyUseCase.updateVacancy(command);
     return ResponseEntity.ok(responseMapper.toVacancyResponse(vacancy));
   }

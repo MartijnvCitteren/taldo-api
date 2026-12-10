@@ -219,19 +219,19 @@ class GlobalExceptionHandlerTest {
 
   @Test
   @DisplayName(
-      "given an account without company access, when handling then 403 with the company access"
+      "given an account without employer access, when handling then 403 with the employer access"
           + " problem, logged at info")
-  void givenNoCompanyAccessWhenHandleThen403AndLoggedAtInfo() {
+  void givenNoEmployerAccessWhenHandleThen403AndLoggedAtInfo() {
     var response =
         handler.handleAccessDeniedException(new AccessDeniedException("Access Denied"), request());
 
     assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
     assertEquals(MediaType.APPLICATION_PROBLEM_JSON, response.getHeaders().getContentType());
-    assertEquals(Constants.COMPANY_ACCESS_DENIED_TITLE, response.getBody().getTitle());
-    assertEquals(Constants.COMPANY_ACCESS_DENIED_DETAIL, response.getBody().getDetail());
+    assertEquals(Constants.EMPLOYER_ACCESS_DENIED_TITLE, response.getBody().getTitle());
+    assertEquals(Constants.EMPLOYER_ACCESS_DENIED_DETAIL, response.getBody().getDetail());
     var event = logged.list.getFirst();
     assertEquals(Level.INFO, event.getLevel());
-    assertEquals("No company access for POST /api/v1/vacancy", event.getFormattedMessage());
+    assertEquals("No employer access for POST /api/v1/vacancy", event.getFormattedMessage());
   }
 
   private void assertUnauthorized(ResponseEntity<ProblemDetails> response, String challenge) {

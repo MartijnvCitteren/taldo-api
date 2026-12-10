@@ -3,7 +3,7 @@ package eu.taldo.api.domain.identity.exception;
 import eu.taldo.api.shared.exception.BaseException;
 
 /**
- * Thrown when an account may not create or join a company: its e-mail address is not verified, or
+ * Thrown when an account may not create or join an employer: its e-mail address is not verified, or
  * it is on a public mail domain. Nothing is saved.
  */
 public class OnboardingNotAllowedException extends BaseException {

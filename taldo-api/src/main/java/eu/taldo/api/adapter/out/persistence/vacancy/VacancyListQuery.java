@@ -19,8 +19,8 @@ import org.springframework.data.jpa.domain.Specification;
  * The filter and order of the vacancy listing, built from a {@link ListVacanciesCommand}.
  *
  * <p>Every filter is optional, so the query is assembled from one small {@link Specification} per
- * filter: a filter the request left out is {@link Specification#unrestricted()}. The company filter
- * is always there, so a company never sees another company's vacancies.
+ * filter: a filter the request left out is {@link Specification#unrestricted()}. The employer
+ * filter is always there, so an employer never sees another employer's vacancies.
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class VacancyListQuery {
@@ -30,7 +30,7 @@ final class VacancyListQuery {
   static Specification<VacancyJpaEntity> matchingFilters(ListVacanciesCommand command) {
     return Specification.allOf(
         List.of(
-            ofCompany(command.companyId()),
+            ofEmployer(command.employerId()),
             containsIgnoringCase("jobTitle", command.jobTitle()),
             containsIgnoringCase("contactPersonName", command.contactPersonName()),
             isAnyOf("status", command.status()),
@@ -40,8 +40,9 @@ final class VacancyListQuery {
             openForDays(command.openDaysMin(), command.openDaysMax())));
   }
 
-  static Specification<VacancyJpaEntity> ofCompany(UUID companyId) {
-    return (vacancy, query, builder) -> builder.equal(vacancy.get("company").get("id"), companyId);
+  static Specification<VacancyJpaEntity> ofEmployer(UUID employerId) {
+    return (vacancy, query, builder) ->
+        builder.equal(vacancy.get("employer").get("id"), employerId);
   }
 
   /** The requested order, then the id, so rows that tie never move between pages. */

@@ -1,4 +1,4 @@
-package eu.taldo.api.integration.identity;
+package eu.taldo.api.integration.employer;
 
 import static eu.taldo.api.testSupport.KeycloakStub.accessToken;
 import static eu.taldo.api.testSupport.SeededAccounts.asAcmeOwner;
@@ -25,9 +25,9 @@ class GetEmployerIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @DisplayName(
-      "given an active owner, when getting the employer then 200 with their company, and the"
+      "given an active owner, when getting the employer then 200 with their employer, and the"
           + " fields not filled in yet are present as null")
-  void givenActiveOwnerWhenGettingTheEmployerThen200WithTheirCompany() {
+  void givenActiveOwnerWhenGettingTheEmployerThen200WithTheirEmployer() {
     asAcmeOwner()
         .when()
         .get("/employer")
@@ -49,9 +49,9 @@ class GetEmployerIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @DisplayName(
-      "given the owner of another company, when getting the employer then 200 with their own"
-          + " company")
-  void givenOwnerOfAnotherCompanyWhenGettingTheEmployerThen200WithTheirOwnCompany() {
+      "given the owner of another employer, when getting the employer then 200 with their own"
+          + " employer")
+  void givenOwnerOfAnotherEmployerWhenGettingTheEmployerThen200WithTheirOwnEmployer() {
     asInitechOwner()
         .when()
         .get("/employer")

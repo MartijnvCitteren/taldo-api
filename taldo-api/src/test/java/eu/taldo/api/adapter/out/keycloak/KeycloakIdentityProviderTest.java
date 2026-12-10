@@ -63,7 +63,7 @@ class KeycloakIdentityProviderTest {
   private static final String MEMBERS_PATH =
       ORGANIZATIONS_PATH + "/" + ORGANIZATION_ID + "/members";
   private static final String EMAIL_DOMAIN = "acme.nl";
-  private static final UUID COMPANY_ID = UUID.fromString("0199c9a0-0000-7000-8000-000000000002");
+  private static final UUID EMPLOYER_ID = UUID.fromString("0199c9a0-0000-7000-8000-000000000002");
 
   @DynamicPropertySource
   static void keycloakProperties(DynamicPropertyRegistry registry) {
@@ -214,9 +214,9 @@ class KeycloakIdentityProviderTest {
 
   @Test
   @DisplayName(
-      "given a new company, when find or create organization then it is created with the domain as"
-          + " name and domain and the company id as alias, and its id is returned")
-  void givenNewCompanyWhenFindOrCreateOrganizationThenCreatedAndIdReturned() {
+      "given a new employer, when find or create organization then it is created with the domain as"
+          + " name and domain and the employer id as alias, and its id is returned")
+  void givenNewEmployerWhenFindOrCreateOrganizationThenCreatedAndIdReturned() {
     KEYCLOAK_WIREMOCK.stubFor(
         post(ORGANIZATIONS_PATH)
             .willReturn(
@@ -226,13 +226,13 @@ class KeycloakIdentityProviderTest {
                         "Location",
                         KEYCLOAK_WIREMOCK.baseUrl() + ORGANIZATIONS_PATH + "/" + ORGANIZATION_ID)));
 
-    var organizationId = identityProvider.findOrCreateOrganization(EMAIL_DOMAIN, COMPANY_ID);
+    var organizationId = identityProvider.findOrCreateOrganization(EMAIL_DOMAIN, EMPLOYER_ID);
 
     assertEquals(ORGANIZATION_ID, organizationId);
     KEYCLOAK_WIREMOCK.verify(
         postRequestedFor(urlEqualTo(ORGANIZATIONS_PATH))
             .withRequestBody(matchingJsonPath("$.name", equalTo(EMAIL_DOMAIN)))
-            .withRequestBody(matchingJsonPath("$.alias", equalTo(COMPANY_ID.toString())))
+            .withRequestBody(matchingJsonPath("$.alias", equalTo(EMPLOYER_ID.toString())))
             .withRequestBody(matchingJsonPath("$.enabled", equalTo("true")))
             .withRequestBody(matchingJsonPath("$.domains[0].name", equalTo(EMAIL_DOMAIN))));
   }
@@ -251,7 +251,7 @@ class KeycloakIdentityProviderTest {
                         organization("other-id", "sales." + EMAIL_DOMAIN),
                         organization(ORGANIZATION_ID, EMAIL_DOMAIN)))));
 
-    var organizationId = identityProvider.findOrCreateOrganization(EMAIL_DOMAIN, COMPANY_ID);
+    var organizationId = identityProvider.findOrCreateOrganization(EMAIL_DOMAIN, EMPLOYER_ID);
 
     assertEquals(ORGANIZATION_ID, organizationId);
     KEYCLOAK_WIREMOCK.verify(
@@ -270,7 +270,7 @@ class KeycloakIdentityProviderTest {
 
     assertThrows(
         IdentityProviderUnavailableException.class,
-        () -> identityProvider.findOrCreateOrganization(EMAIL_DOMAIN, COMPANY_ID));
+        () -> identityProvider.findOrCreateOrganization(EMAIL_DOMAIN, EMPLOYER_ID));
   }
 
   @ParameterizedTest

@@ -35,7 +35,7 @@ public class VacancyDescriptionGenerationController implements GenerationApi {
     requestValidator.validate(generateVacancyDescriptionRequest);
     var command =
         requestMapper.toCommand(
-            AuthenticatedUser.actingUser().companyId(), id, generateVacancyDescriptionRequest);
+            AuthenticatedUser.actingUser().employerId(), id, generateVacancyDescriptionRequest);
     var pendingGeneration = startGenerationUseCase.start(command);
     var pollLocation =
         ServletUriComponentsBuilder.fromCurrentRequest()
@@ -51,7 +51,7 @@ public class VacancyDescriptionGenerationController implements GenerationApi {
   public ResponseEntity<VacancyDescriptionGeneration> getVacancyDescriptionGeneration(
       UUID id, UUID generationId) {
     var generation =
-        getGenerationUseCase.get(AuthenticatedUser.actingUser().companyId(), id, generationId);
+        getGenerationUseCase.get(AuthenticatedUser.actingUser().employerId(), id, generationId);
     return ResponseEntity.ok(responseMapper.toResponse(generation));
   }
 }

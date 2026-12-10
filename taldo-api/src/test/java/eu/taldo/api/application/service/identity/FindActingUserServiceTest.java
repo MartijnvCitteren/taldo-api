@@ -19,7 +19,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class FindActingUserServiceTest {
-  private static final UUID COMPANY_ID = UUID.randomUUID();
+  private static final UUID EMPLOYER_ID = UUID.randomUUID();
 
   @Mock private UserRepository userRepository;
 
@@ -27,21 +27,21 @@ class FindActingUserServiceTest {
 
   @Test
   @DisplayName(
-      "given an active user, when finding the acting user then it is that user in their company")
-  void givenActiveUserWhenFindingTheActingUserThenItIsThatUserInTheirCompany() {
-    var owner = IdentityFactory.owner(COMPANY_ID);
+      "given an active user, when finding the acting user then it is that user in their employer")
+  void givenActiveUserWhenFindingTheActingUserThenItIsThatUserInTheirEmployer() {
+    var owner = IdentityFactory.owner(EMPLOYER_ID);
     when(userRepository.findBySubject(SUBJECT)).thenReturn(Optional.of(owner));
 
     var actingUser = service.findActingUser(SUBJECT);
 
-    assertEquals(Optional.of(new ActingUser(owner.getId(), COMPANY_ID)), actingUser);
+    assertEquals(Optional.of(new ActingUser(owner.getId(), EMPLOYER_ID)), actingUser);
   }
 
   @Test
   @DisplayName("given a user pending approval, when finding the acting user then there is none")
   void givenUserPendingApprovalWhenFindingTheActingUserThenThereIsNone() {
     when(userRepository.findBySubject(SUBJECT))
-        .thenReturn(Optional.of(IdentityFactory.member(COMPANY_ID)));
+        .thenReturn(Optional.of(IdentityFactory.member(EMPLOYER_ID)));
 
     var actingUser = service.findActingUser(SUBJECT);
 

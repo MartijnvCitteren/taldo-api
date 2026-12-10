@@ -21,7 +21,7 @@ public class FindActingUserService implements FindActingUserUseCase {
   public Optional<ActingUser> findActingUser(String subject) {
     return userRepository
         .findBySubject(subject)
-        .filter(User::mayAccessCompanyData)
-        .map(user -> new ActingUser(user.getId(), user.getCompanyId()));
+        .filter(User::mayAccessEmployerData)
+        .map(user -> new ActingUser(user.getId(), user.getEmployerId()));
   }
 }

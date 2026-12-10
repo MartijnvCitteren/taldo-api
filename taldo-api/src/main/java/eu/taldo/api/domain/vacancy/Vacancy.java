@@ -20,7 +20,7 @@ import java.util.UUID;
 public class Vacancy extends BaseObject {
 
   private final UUID id;
-  private final UUID companyId;
+  private final UUID employerId;
   private final Long version;
   private String jobTitle;
   private Language language;
@@ -35,7 +35,7 @@ public class Vacancy extends BaseObject {
 
   private Vacancy(
       UUID id,
-      UUID companyId,
+      UUID employerId,
       Long version,
       String jobTitle,
       Language language,
@@ -50,7 +50,7 @@ public class Vacancy extends BaseObject {
       LocalDateTime createdAt) {
     super(createdAt);
     this.id = id;
-    this.companyId = companyId;
+    this.employerId = employerId;
     this.version = version;
     this.jobTitle = jobTitle;
     this.language = language;
@@ -69,11 +69,11 @@ public class Vacancy extends BaseObject {
   }
 
   /**
-   * The company the vacancy belongs to. Fixed when the vacancy is created and never changed: only
-   * users of this company may read or change it (ADR 0006, revision 2026-11-21, point 4).
+   * The employer the vacancy belongs to. Fixed when the vacancy is created and never changed: only
+   * users of this employer may read or change it (ADR 0006, revision 2026-11-21, point 4).
    */
-  public UUID getCompanyId() {
-    return companyId;
+  public UUID getEmployerId() {
+    return employerId;
   }
 
   /**
@@ -197,8 +197,8 @@ public class Vacancy extends BaseObject {
     return "Vacancy{"
         + "id="
         + id
-        + ", companyId="
-        + companyId
+        + ", employerId="
+        + employerId
         + ", jobTitle='"
         + jobTitle
         + '\''
@@ -219,7 +219,7 @@ public class Vacancy extends BaseObject {
 
   public static class Builder {
     private UUID explicitId;
-    private UUID companyId;
+    private UUID employerId;
     private Long version;
     private String jobTitle;
     private Language language;
@@ -240,8 +240,8 @@ public class Vacancy extends BaseObject {
       return this;
     }
 
-    public Builder companyId(UUID companyId) {
-      this.companyId = companyId;
+    public Builder employerId(UUID employerId) {
+      this.employerId = employerId;
       return this;
     }
 
@@ -309,7 +309,7 @@ public class Vacancy extends BaseObject {
       UUID id = explicitId != null ? explicitId : UuidV7Generator.getUUID();
       return new Vacancy(
           id,
-          Objects.requireNonNull(companyId, "companyId is required"),
+          Objects.requireNonNull(employerId, "employerId is required"),
           version,
           Objects.requireNonNull(jobTitle, "jobTitle is required"),
           Objects.requireNonNull(language, "language is required"),

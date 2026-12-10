@@ -25,12 +25,12 @@ public interface IdentityProvider {
   void changeName(String subject, String firstName, String lastName);
 
   /**
-   * Returns the provider's organization of a company, and creates it first when it does not exist
-   * yet. Its name and its only domain are the company's e-mail domain, its alias the company id.
+   * Returns the provider's organization of an employer, and creates it first when it does not exist
+   * yet. Its name and its only domain are the employer's e-mail domain, its alias the employer id.
    *
    * @return the provider's id of the organization
    */
-  String findOrCreateOrganization(String emailDomain, UUID companyId);
+  String findOrCreateOrganization(String emailDomain, UUID employerId);
 
   /**
    * Makes an account a member of an organization. An account that is a member already counts as

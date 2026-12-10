@@ -27,7 +27,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.test.context.jdbc.Sql;
 
 /**
- * Listing a company's vacancies ({@code GET /vacancy}), against the 25 vacancies of {@code
+ * Listing an employer's vacancies ({@code GET /vacancy}), against the 25 vacancies of {@code
  * sql/list-vacancies.sql}. Expected results name vacancies by their number in that file:
  *
  * <ul>
@@ -72,8 +72,8 @@ class VacancyListIntegrationTest extends BaseIntegrationTest {
 
     @Test
     @DisplayName(
-        "given the owner of another company, when listing then only that company's vacancies")
-    void givenOwnerOfAnotherCompanyWhenListingThenOnlyThatCompanysVacancies() {
+        "given the owner of another employer, when listing then only that employer's vacancies")
+    void givenOwnerOfAnotherEmployerWhenListingThenOnlyThatEmployersVacancies() {
       var result = list(asInitechOwner());
 
       assertEquals(vacanciesFromTo(21, 25), ids(result));
@@ -87,7 +87,7 @@ class VacancyListIntegrationTest extends BaseIntegrationTest {
 
     @Test
     @DisplayName(
-        "given no parameters, when listing then the first 15 of the company's vacancies, oldest"
+        "given no parameters, when listing then the first 15 of the employer's vacancies, oldest"
             + " first, with both counts and a next cursor")
     void givenNoParametersWhenListingThenFirstPageOldestFirstWithCountsAndCursor() {
       var result = list(asAcmeOwner());
@@ -141,8 +141,8 @@ class VacancyListIntegrationTest extends BaseIntegrationTest {
     @Test
     @DisplayName(
         "given part of a job title in another case, when listing then the matching vacancies of the"
-            + " company only")
-    void givenPartOfJobTitleWhenListingThenMatchingVacanciesOfCompanyOnly() {
+            + " employer only")
+    void givenPartOfJobTitleWhenListingThenMatchingVacanciesOfEmployerOnly() {
       var result = list(asAcmeOwner().queryParam("jobTitle", "ENGINEER"));
 
       assertEquals(vacancies(1, 2, 5, 13, 20), ids(result));

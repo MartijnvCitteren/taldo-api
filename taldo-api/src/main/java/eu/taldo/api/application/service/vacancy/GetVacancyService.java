@@ -9,7 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Fetches one vacancy, only through its own company. */
+/** Fetches one vacancy, only through its own employer. */
 @Service
 @RequiredArgsConstructor
 public class GetVacancyService implements GetVacancyUseCase {
@@ -17,9 +17,9 @@ public class GetVacancyService implements GetVacancyUseCase {
 
   @Override
   @Transactional(readOnly = true)
-  public Vacancy getVacancy(UUID companyId, UUID vacancyId) {
+  public Vacancy getVacancy(UUID employerId, UUID vacancyId) {
     return vacancyRepository
-        .findByIdAndCompanyId(vacancyId, companyId)
+        .findByIdAndEmployerId(vacancyId, employerId)
         .orElseThrow(() -> new VacancyNotFoundException(vacancyId));
   }
 }

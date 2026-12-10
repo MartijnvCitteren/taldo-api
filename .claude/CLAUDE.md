@@ -13,7 +13,7 @@ captured accurately from day one. Build order is dependency-driven, ATS core fir
 
 1. Manually created vacancies.
 2. AI-generated vacancy texts.
-3. Accounts and login, with company information fed into generated vacancy texts.
+3. Accounts and login, with employer information fed into generated vacancy texts.
 4. Multiposting to job boards (LinkedIn, Indeed, …) via an aggregator.
 5. AI candidate matching and a channel dashboard where AI advises. Matching may move ahead of multiposting: it holds the
    most complex domain logic and the most value.
@@ -98,9 +98,9 @@ all: `eu.taldo`.
     - Note: generated packages are aggregate-first (`eu.taldo.api.vacancy.adapter...`), hand-written code is layer-first
       (see below). Don't "fix" this inconsistency as a side effect of another change.
 - **`taldo-api`** — the application core, built following **DDD + Hexagonal (Ports & Adapters)**. Hand-written code is
-  organised layer-first under `eu.taldo.api`, and within each layer per business **module** (`vacancy`, `identity`;
-  ADR 0008). A module holds one or more aggregates: small, tightly linked aggregates share the module package (`User`
-  and `Company` in `domain/identity/`); a sub-area with its own lifecycle, value objects and use cases gets a
+  organised layer-first under `eu.taldo.api`, and within each layer per business **module** (`vacancy`, `identity`,
+  `employer`; ADR 0008). A module holds one or more aggregates: small, tightly linked aggregates share the module
+  package; a sub-area with its own lifecycle, value objects and use cases gets a
   sub-package that is mirrored in every layer (`domain/vacancy/generation/`, `application/service/vacancy/generation/`,
   …). An AI capability lives in the module whose concept it produces (vacancy text in `vacancy`, a candidate e-mail
   with the candidate); never create a top-level package named after a technique (`generation`, `ai`) outside
@@ -158,7 +158,7 @@ them. When a review adds a new preference, add it here in the same PR.
 - Contract fields get tight, realistic limits and a whitelist of allowed characters where free text is not needed
   (names: 35 characters of letters, spaces, `-`, `'`, `.`; e-mail: 75 characters). Every request body gets realistic
   `examples`, so Swagger UI does not generate gibberish from the patterns.
-- Don't ask the user for what can be derived (e.g. the company name from the e-mail domain). Let them correct it later.
+- Don't ask the user for what can be derived (e.g. the employer's name from the e-mail domain). Let them correct it later.
 
 **Errors and exceptions**
 - Exception handlers stay dumb: no logic, no branching on message or cause. Throw a specific exception for each
@@ -205,7 +205,7 @@ them. When a review adds a new preference, add it here in the same PR.
   typed out a second time.
 - Name what the method under test returns `result`.
 - Contract validation is tested where it happens: through the REST adapter (integration test), not in domain tests.
-- An SQL fixture groups its rows by company, each block headed by a comment that names the company's users and what
+- An SQL fixture groups its rows by employer, each block headed by a comment that names the employer's users and what
   each of them gets (e.g. "sees all 20", "403"), so a reader sees what a test should return without reading Java.
 - More test rules (mocks, integration tests, Sonar hints) are in the `unit-testing` skill
   (`.claude/skills/unit-testing/SKILL.md`); read it before writing or changing tests.

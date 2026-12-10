@@ -27,11 +27,11 @@ class VacancyDescriptionRequestMapperTest {
             .whatWeOffer("What we offer")
             .aboutUs("About us");
 
-    var companyId = UUID.randomUUID();
+    var employerId = UUID.randomUUID();
 
-    var result = mapper.toCommand(companyId, id, request);
+    var result = mapper.toCommand(employerId, id, request);
 
-    assertEquals(companyId, result.companyId());
+    assertEquals(employerId, result.employerId());
     assertEquals(id, result.vacancyId());
     assertEquals(request.getSummary(), result.summary());
     assertEquals(request.getJobDescription(), result.jobDescription());

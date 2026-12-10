@@ -1,6 +1,6 @@
 package eu.taldo.api.application.service.vacancy.generation;
 
-import static eu.taldo.api.testSupport.VacancyFactory.COMPANY_ID;
+import static eu.taldo.api.testSupport.VacancyFactory.EMPLOYER_ID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -47,7 +47,7 @@ class StartVacancyDescriptionGenerationServiceTest {
           + " announced")
   void givenExistingVacancyWhenStartThenGenerationRequestedNowSavedAndAnnounced() {
     var vacancy = VacancyFactory.getFilledCoreVacancy().build();
-    when(vacancyRepository.findByIdAndCompanyId(vacancy.getId(), COMPANY_ID))
+    when(vacancyRepository.findByIdAndEmployerId(vacancy.getId(), EMPLOYER_ID))
         .thenReturn(Optional.of(vacancy));
 
     var pendingGeneration = service.start(commandFor(vacancy.getId()));
@@ -62,7 +62,7 @@ class StartVacancyDescriptionGenerationServiceTest {
   @DisplayName("given an unknown vacancy, when start then throws and nothing is saved or announced")
   void givenUnknownVacancyWhenStartThenThrowsAndNothingSaved() {
     var vacancyId = UUID.randomUUID();
-    when(vacancyRepository.findByIdAndCompanyId(vacancyId, COMPANY_ID))
+    when(vacancyRepository.findByIdAndEmployerId(vacancyId, EMPLOYER_ID))
         .thenReturn(Optional.empty());
     var command = commandFor(vacancyId);
 
@@ -74,7 +74,7 @@ class StartVacancyDescriptionGenerationServiceTest {
 
   private static StartVacancyDescriptionGenerationCommand commandFor(UUID vacancyId) {
     return StartVacancyDescriptionGenerationCommand.builder()
-        .companyId(COMPANY_ID)
+        .employerId(EMPLOYER_ID)
         .vacancyId(vacancyId)
         .mostImportantTasks("Tasks")
         .team("Team")

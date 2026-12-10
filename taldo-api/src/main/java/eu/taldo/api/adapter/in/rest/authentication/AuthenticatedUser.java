@@ -23,18 +23,18 @@ public final class AuthenticatedUser {
   }
 
   /**
-   * The user the request acts as, and the company whose data it may reach. Only for company
-   * endpoints; {@code SecurityConfig} guarantees there that the account has company access.
+   * The user the request acts as, and the employer whose data it may reach. Only for employer
+   * endpoints; {@code SecurityConfig} guarantees there that the account has employer access.
    *
-   * @throws IllegalStateException when the request has no company access: the endpoint is not
-   *     protected as a company endpoint in {@code SecurityConfig}, which is our bug
+   * @throws IllegalStateException when the request has no employer access: the endpoint is not
+   *     protected as an employer endpoint in {@code SecurityConfig}, which is our bug
    */
   public static ActingUser actingUser() {
     if (authentication() instanceof AccountAuthentication account) {
       return account
           .getActingUser()
           .orElseThrow(
-              () -> new IllegalStateException("No company access; the endpoint must require it"));
+              () -> new IllegalStateException("No employer access; the endpoint must require it"));
     }
     throw new IllegalStateException("No account authentication; the endpoint must require a token");
   }

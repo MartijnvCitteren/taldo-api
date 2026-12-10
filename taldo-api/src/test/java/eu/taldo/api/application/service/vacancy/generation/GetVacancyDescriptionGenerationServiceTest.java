@@ -34,7 +34,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class GetVacancyDescriptionGenerationServiceTest {
 
-  private static final UUID COMPANY_ID = UUID.randomUUID();
+  private static final UUID EMPLOYER_ID = UUID.randomUUID();
 
   @Mock private VacancyRepository vacancyRepository;
   @Mock private VacancyDescriptionGenerationRepository generationRepository;
@@ -45,8 +45,8 @@ class GetVacancyDescriptionGenerationServiceTest {
         vacancyRepository, generationRepository, clock);
   }
 
-  private void givenVacancyOfTheCompany(UUID vacancyId) {
-    when(vacancyRepository.existsByIdAndCompanyId(vacancyId, COMPANY_ID)).thenReturn(true);
+  private void givenVacancyOfTheEmployer(UUID vacancyId) {
+    when(vacancyRepository.existsByIdAndEmployerId(vacancyId, EMPLOYER_ID)).thenReturn(true);
   }
 
   @Test
@@ -54,11 +54,11 @@ class GetVacancyDescriptionGenerationServiceTest {
   void givenCompletedGenerationOfThisVacancyWhenGetThenReturned() {
     var generation = GenerationFactory.completed();
     when(generationRepository.findById(generation.getId())).thenReturn(Optional.of(generation));
-    givenVacancyOfTheCompany(generation.getVacancyId());
+    givenVacancyOfTheEmployer(generation.getVacancyId());
 
     var result =
         serviceAt(REQUESTED_AT.plusHours(1))
-            .get(COMPANY_ID, generation.getVacancyId(), generation.getId());
+            .get(EMPLOYER_ID, generation.getVacancyId(), generation.getId());
 
     assertSame(generation, result);
   }
@@ -68,11 +68,11 @@ class GetVacancyDescriptionGenerationServiceTest {
   void givenPendingGenerationWithinDeadlineWhenGetThenReturned() {
     var generation = GenerationFactory.pending();
     when(generationRepository.findById(generation.getId())).thenReturn(Optional.of(generation));
-    givenVacancyOfTheCompany(generation.getVacancyId());
+    givenVacancyOfTheEmployer(generation.getVacancyId());
 
     var result =
         serviceAt(REQUESTED_AT.plusSeconds(30))
-            .get(COMPANY_ID, generation.getVacancyId(), generation.getId());
+            .get(EMPLOYER_ID, generation.getVacancyId(), generation.getId());
 
     assertSame(generation, result);
   }
@@ -84,14 +84,14 @@ class GetVacancyDescriptionGenerationServiceTest {
   void givenPendingGenerationPastDeadlineWhenGetThenFailed() {
     var generation = GenerationFactory.pending();
     when(generationRepository.findById(generation.getId())).thenReturn(Optional.of(generation));
-    givenVacancyOfTheCompany(generation.getVacancyId());
+    givenVacancyOfTheEmployer(generation.getVacancyId());
     var service = serviceAt(REQUESTED_AT.plusSeconds(91));
     var vacancyId = generation.getVacancyId();
     var generationId = generation.getId();
 
     assertThrows(
         VacancyDescriptionGenerationFailedException.class,
-        () -> service.get(COMPANY_ID, vacancyId, generationId));
+        () -> service.get(EMPLOYER_ID, vacancyId, generationId));
   }
 
   @ParameterizedTest(name = "{0}")
@@ -102,12 +102,12 @@ class GetVacancyDescriptionGenerationServiceTest {
     var generation = GenerationFactory.pending();
     generation.fail(reason, REQUESTED_AT.plusSeconds(5));
     when(generationRepository.findById(generation.getId())).thenReturn(Optional.of(generation));
-    givenVacancyOfTheCompany(generation.getVacancyId());
+    givenVacancyOfTheEmployer(generation.getVacancyId());
     var service = serviceAt(REQUESTED_AT.plusMinutes(5));
     var vacancyId = generation.getVacancyId();
     var generationId = generation.getId();
 
-    assertThrows(expected, () -> service.get(COMPANY_ID, vacancyId, generationId));
+    assertThrows(expected, () -> service.get(EMPLOYER_ID, vacancyId, generationId));
   }
 
   private static Stream<Arguments> failures() {
@@ -135,12 +135,12 @@ class GetVacancyDescriptionGenerationServiceTest {
     when(generationRepository.findById(generation.getId())).thenReturn(Optional.of(generation));
     var service = serviceAt(REQUESTED_AT);
     var otherVacancyId = UUID.randomUUID();
-    givenVacancyOfTheCompany(otherVacancyId);
+    givenVacancyOfTheEmployer(otherVacancyId);
     var generationId = generation.getId();
 
     assertThrows(
         VacancyDescriptionGenerationNotFoundException.class,
-        () -> service.get(COMPANY_ID, otherVacancyId, generationId));
+        () -> service.get(EMPLOYER_ID, otherVacancyId, generationId));
   }
 
   @Test
@@ -150,26 +150,26 @@ class GetVacancyDescriptionGenerationServiceTest {
     when(generationRepository.findById(generationId)).thenReturn(Optional.empty());
     var service = serviceAt(REQUESTED_AT);
     var vacancyId = UUID.randomUUID();
-    givenVacancyOfTheCompany(vacancyId);
+    givenVacancyOfTheEmployer(vacancyId);
 
     assertThrows(
         VacancyDescriptionGenerationNotFoundException.class,
-        () -> service.get(COMPANY_ID, vacancyId, generationId));
+        () -> service.get(EMPLOYER_ID, vacancyId, generationId));
   }
 
   @Test
   @DisplayName(
-      "given a vacancy of another company, when get then not found and the generation is not"
+      "given a vacancy of another employer, when get then not found and the generation is not"
           + " looked up")
-  void givenVacancyOfAnotherCompanyWhenGetThenNotFoundAndGenerationNotLookedUp() {
+  void givenVacancyOfAnotherEmployerWhenGetThenNotFoundAndGenerationNotLookedUp() {
     var vacancyId = UUID.randomUUID();
     var generationId = UUID.randomUUID();
-    when(vacancyRepository.existsByIdAndCompanyId(vacancyId, COMPANY_ID)).thenReturn(false);
+    when(vacancyRepository.existsByIdAndEmployerId(vacancyId, EMPLOYER_ID)).thenReturn(false);
     var service = serviceAt(REQUESTED_AT);
 
     assertThrows(
         VacancyDescriptionGenerationNotFoundException.class,
-        () -> service.get(COMPANY_ID, vacancyId, generationId));
+        () -> service.get(EMPLOYER_ID, vacancyId, generationId));
     verify(generationRepository, never()).findById(generationId);
   }
 }

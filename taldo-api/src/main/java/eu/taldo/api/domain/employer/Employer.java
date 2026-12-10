@@ -1,4 +1,4 @@
-package eu.taldo.api.domain.company;
+package eu.taldo.api.domain.employer;
 
 import eu.taldo.api.domain.BaseObject;
 import eu.taldo.api.domain.UuidV7Generator;
@@ -11,23 +11,24 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * A company that uses Taldo. Identified by its e-mail domain: everyone who registers with an
+ * An employer that uses Taldo. Identified by its e-mail domain: everyone who registers with an
  * address on that domain belongs to it, which is why the domain is unique and stored in lower case.
- * The first user of a domain creates the company.
+ * The first user of a domain creates the employer.
  *
- * <p>Each company gets an organization at the identity provider, which scopes access to its data
- * and will carry its SSO settings (ADR 0006, section 4). It is created after the company is saved,
- * because the identity provider cannot join our transaction, so a company can briefly exist without
- * one; {@link #isLinkedToOrganization()} tells an interrupted onboarding to finish the link.
+ * <p>Each employer gets an organization at the identity provider, which scopes access to its data
+ * and will carry its SSO settings (ADR 0006, section 4). It is created after the employer is saved,
+ * because the identity provider cannot join our transaction, so an employer can briefly exist
+ * without one; {@link #isLinkedToOrganization()} tells an interrupted onboarding to finish the
+ * link.
  *
- * <p>A company always records which user last created or changed it ({@link #getLastModifiedBy()}),
- * so every change can be traced back to a person by their user id.
+ * <p>An employer always records which user last created or changed it ({@link
+ * #getLastModifiedBy()}), so every change can be traced back to a person by their user id.
  */
-public class Company extends BaseObject {
+public class Employer extends BaseObject {
 
   /**
-   * Second-level labels under which countries register company domains, as in {@code acme.co.uk} or
-   * {@code acme.com.au}. Skipped when deriving a name, so these become "Acme" and not "Co".
+   * Second-level labels under which countries register employer domains, as in {@code acme.co.uk}
+   * or {@code acme.com.au}. Skipped when deriving a name, so these become "Acme" and not "Co".
    */
   private static final Set<String> SECOND_LEVEL_LABELS =
       Set.of("co", "com", "org", "net", "ac", "gov", "edu");
@@ -37,7 +38,7 @@ public class Company extends BaseObject {
   private final String emailDomain;
   private String organizationId;
 
-  private Company(Builder builder, UUID id) {
+  private Employer(Builder builder, UUID id) {
     super(builder.createdAt);
     this.id = id;
     this.name = builder.name;
@@ -47,15 +48,15 @@ public class Company extends BaseObject {
   }
 
   /**
-   * Creates a new company for an e-mail domain that has no company yet. Nobody is asked for a
-   * company name, to keep sign-up short; the company starts with a name derived from the domain,
+   * Creates a new employer for an e-mail domain that has no employer yet. Nobody is asked for a
+   * employer name, to keep sign-up short; the employer starts with a name derived from the domain,
    * which its users can correct later.
    *
    * @param emailDomain the lower-case e-mail domain of the first user
    * @param createdBy the id of the first user, recorded as the user who last modified it
    * @param createdAt when the first user was created
    */
-  public static Company create(String emailDomain, UUID createdBy, LocalDateTime createdAt) {
+  public static Employer create(String emailDomain, UUID createdBy, LocalDateTime createdAt) {
     return builder()
         .name(nameFrom(emailDomain))
         .emailDomain(emailDomain)
@@ -85,7 +86,7 @@ public class Company extends BaseObject {
   }
 
   /**
-   * Links the company to its organization at the identity provider.
+   * Links the employer to its organization at the identity provider.
    *
    * @param linkedBy the id of the user whose onboarding created or found the organization
    */
@@ -118,10 +119,10 @@ public class Company extends BaseObject {
 
   @Override
   public boolean equals(Object o) {
-    if (!(o instanceof Company company)) {
+    if (!(o instanceof Employer employer)) {
       return false;
     }
-    return Objects.equals(getId(), company.getId());
+    return Objects.equals(getId(), employer.getId());
   }
 
   @Override
@@ -131,10 +132,10 @@ public class Company extends BaseObject {
 
   @Override
   public String toString() {
-    return "Company{id=" + id + ", emailDomain='" + emailDomain + "'}";
+    return "Employer{id=" + id + ", emailDomain='" + emailDomain + "'}";
   }
 
-  /** Builds a company; also used to load one from the database, with an explicit id. */
+  /** Builds an employer; also used to load one from the database, with an explicit id. */
   public static class Builder {
     private UUID explicitId;
     private String name;
@@ -175,12 +176,12 @@ public class Company extends BaseObject {
       return this;
     }
 
-    public Company build() {
+    public Employer build() {
       Objects.requireNonNull(name, "name is required");
       Objects.requireNonNull(emailDomain, "emailDomain is required");
       Objects.requireNonNull(lastModifiedBy, "lastModifiedBy is required");
       Objects.requireNonNull(createdAt, "createdAt is required");
-      return new Company(this, explicitId != null ? explicitId : UuidV7Generator.getUUID());
+      return new Employer(this, explicitId != null ? explicitId : UuidV7Generator.getUUID());
     }
   }
 }

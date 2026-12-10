@@ -114,9 +114,9 @@ class StartVacancyDescriptionGenerationIntegrationTest extends BaseIntegrationTe
 
   @Test
   @DisplayName(
-      "given a vacancy of another company, when a generation is started then 404 and Mistral"
+      "given a vacancy of another employer, when a generation is started then 404 and Mistral"
           + " unused")
-  void givenVacancyOfAnotherCompanyWhenStartedThen404AndMistralUnused() {
+  void givenVacancyOfAnotherEmployerWhenStartedThen404AndMistralUnused() {
     asInitechOwner()
         .contentType(ContentType.JSON)
         .body(VALID_REQUEST)

@@ -10,7 +10,7 @@ import lombok.Builder;
 
 @Builder
 public record CreateCoreVacancyCommand(
-    UUID companyId,
+    UUID employerId,
     String jobTitle,
     Language language,
     VacancyCategory category,

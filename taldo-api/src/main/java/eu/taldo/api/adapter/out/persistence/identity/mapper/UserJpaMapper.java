@@ -15,14 +15,14 @@ import org.mapstruct.ReportingPolicy;
 public interface UserJpaMapper {
 
   /**
-   * Maps the user without its company: {@code UserRepositoryAdapter} wires it as a reference to its
-   * row.
+   * Maps the user without its employer: {@code UserRepositoryAdapter} wires it as a reference to
+   * its row.
    */
   @Mapping(target = "email", source = "email.value")
-  @Mapping(target = "company", ignore = true)
+  @Mapping(target = "employer", ignore = true)
   UserJpaEntity toJpaEntity(User user);
 
-  @Mapping(target = "companyId", source = "company.id")
+  @Mapping(target = "employerId", source = "employer.id")
   User toDomain(UserJpaEntity entity);
 
   default EmailAddress toEmailAddress(String email) {

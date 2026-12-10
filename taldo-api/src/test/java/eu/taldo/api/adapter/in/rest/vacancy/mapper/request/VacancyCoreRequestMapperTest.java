@@ -51,11 +51,11 @@ class VacancyCoreRequestMapperTest {
             .hoursPerWeek(new HoursPerWeek(BigDecimal.valueOf(32), BigDecimal.valueOf(40)))
             .build();
 
-    var companyId = UUID.randomUUID();
+    var employerId = UUID.randomUUID();
 
-    CreateCoreVacancyCommand result = mapper.toCommand(companyId, request);
+    CreateCoreVacancyCommand result = mapper.toCommand(employerId, request);
 
-    assertEquals(companyId, result.companyId());
+    assertEquals(employerId, result.employerId());
 
     assertEquals(expected.jobTitle(), result.jobTitle());
     assertEquals(expected.language(), result.language());

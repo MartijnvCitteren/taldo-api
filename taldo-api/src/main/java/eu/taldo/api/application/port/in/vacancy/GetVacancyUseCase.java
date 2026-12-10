@@ -7,10 +7,10 @@ import java.util.UUID;
 public interface GetVacancyUseCase {
 
   /**
-   * Returns a vacancy of the company.
+   * Returns a vacancy of the employer.
    *
-   * @throws VacancyNotFoundException if the vacancy does not exist or belongs to another company;
-   *     both look the same, so the existence of another company's vacancy is never revealed
+   * @throws VacancyNotFoundException if the vacancy does not exist or belongs to another employer;
+   *     both look the same, so the existence of another employer's vacancy is never revealed
    */
-  Vacancy getVacancy(UUID companyId, UUID vacancyId);
+  Vacancy getVacancy(UUID employerId, UUID vacancyId);
 }

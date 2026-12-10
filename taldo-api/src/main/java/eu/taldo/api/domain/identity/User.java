@@ -2,7 +2,7 @@ package eu.taldo.api.domain.identity;
 
 import eu.taldo.api.domain.BaseObject;
 import eu.taldo.api.domain.UuidV7Generator;
-import eu.taldo.api.domain.company.Company;
+import eu.taldo.api.domain.employer.Employer;
 import eu.taldo.api.domain.identity.valueobject.EmailAddress;
 import eu.taldo.api.domain.identity.valueobject.JobRole;
 import eu.taldo.api.domain.identity.valueobject.Membership;
@@ -12,18 +12,18 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * A person with a Taldo account, always belonging to exactly one {@link Company}. The account
+ * A person with a Taldo account, always belonging to exactly one {@link Employer}. The account
  * itself (credentials, e-mail verification, login) lives in the identity provider (ADR 0006) and is
  * linked by {@link #getSubject()}.
  *
- * <p>An owner also becomes a member of their company's organization at the identity provider, which
- * is what will give them access to the company's data. That happens after the user is saved,
+ * <p>An owner also becomes a member of their employer's organization at the identity provider,
+ * which is what will give them access to the employer's data. That happens after the user is saved,
  * because the identity provider cannot join our transaction; {@link #needsOrganizationMembership()}
  * tells an interrupted onboarding that it still has to happen. A member joins the organization only
  * when the owner approves them.
  *
- * <p>Only the company's founder becomes {@code ACTIVE} right away; everyone who joins an existing
- * company waits in {@code PENDING_APPROVAL} for its owner, so nobody gets into a company's data
+ * <p>Only the employer's founder becomes {@code ACTIVE} right away; everyone who joins an existing
+ * employer waits in {@code PENDING_APPROVAL} for its owner, so nobody gets into an employer's data
  * just by owning a mailbox on its domain.
  */
 public class User extends BaseObject {
@@ -34,7 +34,7 @@ public class User extends BaseObject {
   private String lastName;
   private final EmailAddress email;
   private final JobRole jobRole;
-  private final UUID companyId;
+  private final UUID employerId;
   private final Membership membership;
   private final UserStatus status;
   private boolean organizationMember;
@@ -47,7 +47,7 @@ public class User extends BaseObject {
     this.lastName = builder.lastName;
     this.email = builder.email;
     this.jobRole = builder.jobRole;
-    this.companyId = builder.companyId;
+    this.employerId = builder.employerId;
     this.membership = builder.membership;
     this.status = builder.status;
     this.organizationMember = builder.organizationMember;
@@ -56,11 +56,11 @@ public class User extends BaseObject {
   /**
    * Creates a user for a person whose e-mail address the identity provider has verified.
    *
-   * @param id the user's id, generated up front with {@link #newId()} so that a company created by
-   *     this user can record it before the user is saved
+   * @param id the user's id, generated up front with {@link #newId()} so that an employer created
+   *     by this user can record it before the user is saved
    * @param subject the account's id at the identity provider
-   * @param companyId the company the e-mail domain belongs to
-   * @param companyAlreadyExisted whether that company existed before; decides whether the user
+   * @param employerId the employer the e-mail domain belongs to
+   * @param employerAlreadyExisted whether that employer existed before; decides whether the user
    *     becomes its {@code OWNER} ({@code ACTIVE}) or a {@code MEMBER} ({@code PENDING_APPROVAL})
    * @param createdAt when the user was created
    */
@@ -71,8 +71,8 @@ public class User extends BaseObject {
       String lastName,
       EmailAddress email,
       JobRole jobRole,
-      UUID companyId,
-      boolean companyAlreadyExisted,
+      UUID employerId,
+      boolean employerAlreadyExisted,
       LocalDateTime createdAt) {
     return builder()
         .id(id)
@@ -81,9 +81,9 @@ public class User extends BaseObject {
         .lastName(lastName)
         .email(email)
         .jobRole(jobRole)
-        .companyId(companyId)
-        .membership(companyAlreadyExisted ? Membership.MEMBER : Membership.OWNER)
-        .status(companyAlreadyExisted ? UserStatus.PENDING_APPROVAL : UserStatus.ACTIVE)
+        .employerId(employerId)
+        .membership(employerAlreadyExisted ? Membership.MEMBER : Membership.OWNER)
+        .status(employerAlreadyExisted ? UserStatus.PENDING_APPROVAL : UserStatus.ACTIVE)
         .createdAt(createdAt)
         .build();
   }
@@ -104,10 +104,10 @@ public class User extends BaseObject {
   }
 
   /**
-   * Whether the user may read and change their company's data. Only an active user may: a member
-   * who waits for the owner's approval cannot see the company yet (ADR 0006, section 2).
+   * Whether the user may read and change their employer's data. Only an active user may: a member
+   * who waits for the owner's approval cannot see the employer yet (ADR 0006, section 2).
    */
-  public boolean mayAccessCompanyData() {
+  public boolean mayAccessEmployerData() {
     return status == UserStatus.ACTIVE;
   }
 
@@ -116,7 +116,7 @@ public class User extends BaseObject {
     return membership == Membership.OWNER && !organizationMember;
   }
 
-  /** Records that the identity provider made the user a member of the company's organization. */
+  /** Records that the identity provider made the user a member of the employer's organization. */
   public void markOrganizationMember(LocalDateTime markedAt) {
     this.organizationMember = true;
     setLastModifiedAt(markedAt);
@@ -147,8 +147,8 @@ public class User extends BaseObject {
     return jobRole;
   }
 
-  public UUID getCompanyId() {
-    return companyId;
+  public UUID getEmployerId() {
+    return employerId;
   }
 
   public Membership getMembership() {
@@ -185,8 +185,8 @@ public class User extends BaseObject {
   public String toString() {
     return "User{id="
         + id
-        + ", companyId="
-        + companyId
+        + ", employerId="
+        + employerId
         + ", membership="
         + membership
         + ", status="
@@ -202,7 +202,7 @@ public class User extends BaseObject {
     private String lastName;
     private EmailAddress email;
     private JobRole jobRole;
-    private UUID companyId;
+    private UUID employerId;
     private Membership membership;
     private UserStatus status;
     private boolean organizationMember;
@@ -240,8 +240,8 @@ public class User extends BaseObject {
       return this;
     }
 
-    public Builder companyId(UUID companyId) {
-      this.companyId = companyId;
+    public Builder employerId(UUID employerId) {
+      this.employerId = employerId;
       return this;
     }
 
@@ -271,7 +271,7 @@ public class User extends BaseObject {
       Objects.requireNonNull(lastName, "lastName is required");
       Objects.requireNonNull(email, "email is required");
       Objects.requireNonNull(jobRole, "jobRole is required");
-      Objects.requireNonNull(companyId, "companyId is required");
+      Objects.requireNonNull(employerId, "employerId is required");
       Objects.requireNonNull(membership, "membership is required");
       Objects.requireNonNull(status, "status is required");
       Objects.requireNonNull(createdAt, "createdAt is required");

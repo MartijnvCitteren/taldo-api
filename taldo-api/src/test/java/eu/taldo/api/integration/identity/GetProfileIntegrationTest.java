@@ -26,9 +26,9 @@ class GetProfileIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @DisplayName(
-      "given an active owner, when getting the profile then 200 with their profile and company, and"
+      "given an active owner, when getting the profile then 200 with their profile and employer, and"
           + " Keycloak is not asked")
-  void givenActiveOwnerWhenGettingTheProfileThen200WithProfileAndCompany() {
+  void givenActiveOwnerWhenGettingTheProfileThen200WithProfileAndEmployer() {
     asAcmeOwner()
         .when()
         .get("/me")

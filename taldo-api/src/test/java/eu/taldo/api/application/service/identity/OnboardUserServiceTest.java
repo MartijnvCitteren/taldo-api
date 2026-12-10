@@ -20,12 +20,12 @@ import static org.mockito.Mockito.when;
 
 import eu.taldo.api.application.exception.IdentityProviderUnavailableException;
 import eu.taldo.api.application.port.in.identity.command.OnboardUserCommand;
-import eu.taldo.api.application.port.out.identity.CompanyRepository;
+import eu.taldo.api.application.port.out.employer.EmployerRepository;
 import eu.taldo.api.application.port.out.identity.IdentityProfile;
 import eu.taldo.api.application.port.out.identity.IdentityProvider;
 import eu.taldo.api.application.port.out.identity.PublicEmailDomains;
 import eu.taldo.api.application.port.out.identity.UserRepository;
-import eu.taldo.api.domain.company.Company;
+import eu.taldo.api.domain.employer.Employer;
 import eu.taldo.api.domain.identity.User;
 import eu.taldo.api.domain.identity.exception.OnboardingNotAllowedException;
 import eu.taldo.api.domain.identity.exception.UserAlreadyOnboardedException;
@@ -59,7 +59,7 @@ class OnboardUserServiceTest {
       new IdentityProfile(FIRST_NAME, LAST_NAME, new EmailAddress(EMAIL), true);
 
   @Mock private UserRepository userRepository;
-  @Mock private CompanyRepository companyRepository;
+  @Mock private EmployerRepository employerRepository;
   @Mock private IdentityProvider identityProvider;
   @Mock private PublicEmailDomains publicEmailDomains;
   @Spy private TransactionOperations transactions = TransactionOperations.withoutTransaction();
@@ -69,13 +69,13 @@ class OnboardUserServiceTest {
 
   @Test
   @DisplayName(
-      "given the first account of a domain, when onboarded then the founder and company are saved"
-          + " in one transaction with the verified profile, the company is linked, and the founder"
+      "given the first account of a domain, when onboarded then the founder and employer are saved"
+          + " in one transaction with the verified profile, the employer is linked, and the founder"
           + " joins its organization")
-  void givenFirstAccountOfDomainWhenOnboardedThenFounderCompanyAndOrganizationAreSetUp() {
+  void givenFirstAccountOfDomainWhenOnboardedThenFounderEmployerAndOrganizationAreSetUp() {
     givenNewAccount(VERIFIED_PROFILE);
-    when(companyRepository.findByEmailDomain(EMAIL_DOMAIN)).thenReturn(Optional.empty());
-    var savedCompany = givenCompanyIsReadBackAfterSave();
+    when(employerRepository.findByEmailDomain(EMAIL_DOMAIN)).thenReturn(Optional.empty());
+    var savedEmployer = givenEmployerIsReadBackAfterSave();
     when(identityProvider.findOrCreateOrganization(any(), any())).thenReturn(ORGANIZATION_ID);
 
     var status = service.onboard(COMMAND);
@@ -87,29 +87,29 @@ class OnboardUserServiceTest {
     assertEquals(VERIFIED_PROFILE.email(), founder.getEmail());
     assertEquals(COMMAND.jobRole(), founder.getJobRole());
     assertEquals(Membership.OWNER, founder.getMembership());
-    assertEquals(founder.getId(), savedCompany.getValue().getLastModifiedBy());
+    assertEquals(founder.getId(), savedEmployer.getValue().getLastModifiedBy());
     assertEquals(LocalDateTime.now(clock), founder.getCreatedAt());
     verify(identityProvider)
-        .findOrCreateOrganization(EMAIL_DOMAIN, savedCompany.getValue().getId());
+        .findOrCreateOrganization(EMAIL_DOMAIN, savedEmployer.getValue().getId());
     verify(identityProvider).addOrganizationMember(ORGANIZATION_ID, SUBJECT);
-    assertEquals(ORGANIZATION_ID, savedCompany.getValue().getOrganizationId());
+    assertEquals(ORGANIZATION_ID, savedEmployer.getValue().getOrganizationId());
     verify(transactions).execute(any());
   }
 
   @Test
   @DisplayName(
-      "given a domain whose company is linked, when onboarded then the account joins as member"
+      "given a domain whose employer is linked, when onboarded then the account joins as member"
           + " pending approval and nothing is asked of the identity provider but the profile")
-  void givenDomainWhoseCompanyIsLinkedWhenOnboardedThenMemberPendingApproval() {
-    var company = IdentityFactory.linkedCompany();
+  void givenDomainWhoseEmployerIsLinkedWhenOnboardedThenMemberPendingApproval() {
+    var employer = IdentityFactory.linkedEmployer();
     givenNewAccount(VERIFIED_PROFILE);
-    when(companyRepository.findByEmailDomain(EMAIL_DOMAIN)).thenReturn(Optional.of(company));
-    when(companyRepository.findById(company.getId())).thenReturn(Optional.of(company));
+    when(employerRepository.findByEmailDomain(EMAIL_DOMAIN)).thenReturn(Optional.of(employer));
+    when(employerRepository.findById(employer.getId())).thenReturn(Optional.of(employer));
 
     var status = service.onboard(COMMAND);
 
     assertEquals(UserStatus.PENDING_APPROVAL, status);
-    verify(companyRepository, never()).save(any());
+    verify(employerRepository, never()).save(any());
     verify(identityProvider, never()).findOrCreateOrganization(any(), any());
     verify(identityProvider, never()).addOrganizationMember(any(), any());
   }
@@ -117,10 +117,10 @@ class OnboardUserServiceTest {
   @Test
   @DisplayName("given an onboarded account, when onboarded again then refused and nothing changes")
   void givenOnboardedAccountWhenOnboardedAgainThenRefusedAndNothingChanges() {
-    var company = IdentityFactory.linkedCompany();
-    var owner = IdentityFactory.organizationMemberOwner(company.getId());
+    var employer = IdentityFactory.linkedEmployer();
+    var owner = IdentityFactory.organizationMemberOwner(employer.getId());
     when(userRepository.findBySubject(SUBJECT)).thenReturn(Optional.of(owner));
-    when(companyRepository.findById(company.getId())).thenReturn(Optional.of(company));
+    when(employerRepository.findById(employer.getId())).thenReturn(Optional.of(employer));
 
     assertThrows(UserAlreadyOnboardedException.class, () -> service.onboard(COMMAND));
 
@@ -130,21 +130,21 @@ class OnboardUserServiceTest {
 
   @Test
   @DisplayName(
-      "given an owner whose company was not linked yet, when onboarded again then it finishes"
+      "given an owner whose employer was not linked yet, when onboarded again then it finishes"
           + " without fetching the profile again")
-  void givenOwnerWhoseCompanyWasNotLinkedWhenOnboardedAgainThenItFinishes() {
-    var company = IdentityFactory.company();
-    var owner = IdentityFactory.owner(company.getId());
+  void givenOwnerWhoseEmployerWasNotLinkedWhenOnboardedAgainThenItFinishes() {
+    var employer = IdentityFactory.employer();
+    var owner = IdentityFactory.owner(employer.getId());
     when(userRepository.findBySubject(SUBJECT)).thenReturn(Optional.of(owner));
-    when(companyRepository.findById(company.getId())).thenReturn(Optional.of(company));
-    when(identityProvider.findOrCreateOrganization(EMAIL_DOMAIN, company.getId()))
+    when(employerRepository.findById(employer.getId())).thenReturn(Optional.of(employer));
+    when(identityProvider.findOrCreateOrganization(EMAIL_DOMAIN, employer.getId()))
         .thenReturn(ORGANIZATION_ID);
 
     var status = service.onboard(COMMAND);
 
     assertEquals(UserStatus.ACTIVE, status);
     verify(identityProvider, never()).getProfile(anyString());
-    verify(companyRepository).save(company);
+    verify(employerRepository).save(employer);
     verify(identityProvider).addOrganizationMember(ORGANIZATION_ID, SUBJECT);
     verify(userRepository).save(owner);
   }
@@ -152,19 +152,19 @@ class OnboardUserServiceTest {
   @Test
   @DisplayName(
       "given a member whose founder's onboarding stopped before the link, when onboarded then the"
-          + " member's onboarding links the company but does not add the member")
-  void givenMemberWhoseFounderStoppedBeforeLinkWhenOnboardedThenCompanyIsLinkedWithoutMember() {
-    var company = IdentityFactory.company();
+          + " member's onboarding links the employer but does not add the member")
+  void givenMemberWhoseFounderStoppedBeforeLinkWhenOnboardedThenEmployerIsLinkedWithoutMember() {
+    var employer = IdentityFactory.employer();
     givenNewAccount(VERIFIED_PROFILE);
-    when(companyRepository.findByEmailDomain(EMAIL_DOMAIN)).thenReturn(Optional.of(company));
-    when(companyRepository.findById(company.getId())).thenReturn(Optional.of(company));
-    when(identityProvider.findOrCreateOrganization(EMAIL_DOMAIN, company.getId()))
+    when(employerRepository.findByEmailDomain(EMAIL_DOMAIN)).thenReturn(Optional.of(employer));
+    when(employerRepository.findById(employer.getId())).thenReturn(Optional.of(employer));
+    when(identityProvider.findOrCreateOrganization(EMAIL_DOMAIN, employer.getId()))
         .thenReturn(ORGANIZATION_ID);
 
     var status = service.onboard(COMMAND);
 
     assertEquals(UserStatus.PENDING_APPROVAL, status);
-    verify(companyRepository).save(company);
+    verify(employerRepository).save(employer);
     verify(identityProvider, never()).addOrganizationMember(any(), any());
   }
 
@@ -176,7 +176,7 @@ class OnboardUserServiceTest {
     assertThrows(OnboardingNotAllowedException.class, () -> service.onboard(COMMAND));
 
     verify(userRepository, never()).save(any());
-    verify(companyRepository, never()).save(any());
+    verify(employerRepository, never()).save(any());
   }
 
   @Test
@@ -188,7 +188,7 @@ class OnboardUserServiceTest {
     assertThrows(OnboardingNotAllowedException.class, () -> service.onboard(COMMAND));
 
     verify(userRepository, never()).save(any());
-    verify(companyRepository, never()).save(any());
+    verify(employerRepository, never()).save(any());
   }
 
   @Test
@@ -196,10 +196,10 @@ class OnboardUserServiceTest {
       "given the identity provider fails to add the member, when onboarded then the failure"
           + " surfaces and the membership is not recorded")
   void givenIdentityProviderFailsToAddMemberWhenOnboardedThenMembershipIsNotRecorded() {
-    var company = IdentityFactory.linkedCompany();
-    var owner = IdentityFactory.owner(company.getId());
+    var employer = IdentityFactory.linkedEmployer();
+    var owner = IdentityFactory.owner(employer.getId());
     when(userRepository.findBySubject(SUBJECT)).thenReturn(Optional.of(owner));
-    when(companyRepository.findById(company.getId())).thenReturn(Optional.of(company));
+    when(employerRepository.findById(employer.getId())).thenReturn(Optional.of(employer));
     var failure = new IdentityProviderUnavailableException("add organization member");
     doThrow(failure).when(identityProvider).addOrganizationMember(ORGANIZATION_ID, SUBJECT);
 
@@ -213,13 +213,13 @@ class OnboardUserServiceTest {
     when(identityProvider.getProfile(SUBJECT)).thenReturn(profile);
   }
 
-  /** Captures the created company and serves it from {@code findById}, as the database would. */
-  private ArgumentCaptor<Company> givenCompanyIsReadBackAfterSave() {
-    var savedCompany = ArgumentCaptor.forClass(Company.class);
-    doNothing().when(companyRepository).save(savedCompany.capture());
-    when(companyRepository.findById(any(UUID.class)))
-        .thenAnswer(invocation -> Optional.of(savedCompany.getValue()));
-    return savedCompany;
+  /** Captures the created employer and serves it from {@code findById}, as the database would. */
+  private ArgumentCaptor<Employer> givenEmployerIsReadBackAfterSave() {
+    var savedEmployer = ArgumentCaptor.forClass(Employer.class);
+    doNothing().when(employerRepository).save(savedEmployer.capture());
+    when(employerRepository.findById(any(UUID.class)))
+        .thenAnswer(invocation -> Optional.of(savedEmployer.getValue()));
+    return savedEmployer;
   }
 
   private User savedFounder() {

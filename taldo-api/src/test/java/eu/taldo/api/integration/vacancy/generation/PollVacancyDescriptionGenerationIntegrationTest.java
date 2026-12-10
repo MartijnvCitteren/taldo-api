@@ -132,8 +132,8 @@ class PollVacancyDescriptionGenerationIntegrationTest extends BaseIntegrationTes
   }
 
   @Test
-  @DisplayName("given a generation of another company's vacancy, when polled then 404")
-  void givenGenerationOfAnotherCompanysVacancyWhenPolledThen404() {
+  @DisplayName("given a generation of another employer's vacancy, when polled then 404")
+  void givenGenerationOfAnotherEmployersVacancyWhenPolledThen404() {
     mistralAnswers(draftCompletion(true));
     var generationId = startGeneration(SALES_MANAGER_VACANCY_ID);
 

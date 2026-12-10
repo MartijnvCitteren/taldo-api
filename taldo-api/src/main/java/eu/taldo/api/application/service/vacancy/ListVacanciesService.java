@@ -8,7 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Lists a company's vacancies. Read-only, so Hibernate skips dirty checking on what it loads. */
+/** Lists an employer's vacancies. Read-only, so Hibernate skips dirty checking on what it loads. */
 @Service
 @RequiredArgsConstructor
 public class ListVacanciesService implements ListVacanciesUseCase {

@@ -1,6 +1,6 @@
 package eu.taldo.api.adapter.out.persistence.vacancy;
 
-import static eu.taldo.api.testSupport.VacancyFactory.COMPANY_ID;
+import static eu.taldo.api.testSupport.VacancyFactory.EMPLOYER_ID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -33,7 +33,7 @@ import org.springframework.test.context.jdbc.Sql;
   VacancyDescriptionJpaMapperImpl.class
 })
 class VacancyRepositoryAdapterTest {
-  private static final UUID OTHER_COMPANY_ID =
+  private static final UUID OTHER_EMPLOYER_ID =
       UUID.fromString("0199c9a0-0000-7000-8000-00000000b001");
 
   @Autowired private VacancyRepositoryAdapter vacancyRepositoryAdapter;
@@ -57,7 +57,7 @@ class VacancyRepositoryAdapterTest {
 
     vacancyRepositoryAdapter.save(vacancy);
     var reloaded =
-        vacancyRepositoryAdapter.findByIdAndCompanyId(vacancy.getId(), COMPANY_ID).orElseThrow();
+        vacancyRepositoryAdapter.findByIdAndEmployerId(vacancy.getId(), EMPLOYER_ID).orElseThrow();
 
     assertEquals(description, reloaded.getDescription());
     assertEquals(1, descriptionJpaRepository.findByVacancyId(vacancy.getId()).stream().count());
@@ -83,12 +83,12 @@ class VacancyRepositoryAdapterTest {
             null,
             VacancyDescriptionSource.MANUAL);
     var loaded =
-        vacancyRepositoryAdapter.findByIdAndCompanyId(vacancy.getId(), COMPANY_ID).orElseThrow();
+        vacancyRepositoryAdapter.findByIdAndEmployerId(vacancy.getId(), EMPLOYER_ID).orElseThrow();
     loaded.setDescription(secondDescription);
     vacancyRepositoryAdapter.save(loaded);
 
     var reloaded =
-        vacancyRepositoryAdapter.findByIdAndCompanyId(vacancy.getId(), COMPANY_ID).orElseThrow();
+        vacancyRepositoryAdapter.findByIdAndEmployerId(vacancy.getId(), EMPLOYER_ID).orElseThrow();
     assertEquals(secondDescription, reloaded.getDescription());
     // With the shared-PK relation (ADR 0005), this also proves a structural guarantee: a second
     // row for the same vacancy is not representable, since the description row's PK is the
@@ -105,7 +105,7 @@ class VacancyRepositoryAdapterTest {
 
     vacancyRepositoryAdapter.save(vacancy);
     var reloaded =
-        vacancyRepositoryAdapter.findByIdAndCompanyId(vacancy.getId(), COMPANY_ID).orElseThrow();
+        vacancyRepositoryAdapter.findByIdAndEmployerId(vacancy.getId(), EMPLOYER_ID).orElseThrow();
 
     assertNull(reloaded.getDescription());
     assertTrue(descriptionJpaRepository.findByVacancyId(vacancy.getId()).isEmpty());
@@ -122,7 +122,7 @@ class VacancyRepositoryAdapterTest {
     vacancyRepositoryAdapter.save(vacancy);
 
     var loaded =
-        vacancyRepositoryAdapter.findByIdAndCompanyId(vacancy.getId(), COMPANY_ID).orElseThrow();
+        vacancyRepositoryAdapter.findByIdAndEmployerId(vacancy.getId(), EMPLOYER_ID).orElseThrow();
     loaded.setDescription(null);
     vacancyRepositoryAdapter.save(loaded);
     // Flush/clear required to bypass the persistence-context cache and verify the explicit
@@ -132,7 +132,7 @@ class VacancyRepositoryAdapterTest {
     entityManager.clear();
 
     var reloaded =
-        vacancyRepositoryAdapter.findByIdAndCompanyId(vacancy.getId(), COMPANY_ID).orElseThrow();
+        vacancyRepositoryAdapter.findByIdAndEmployerId(vacancy.getId(), EMPLOYER_ID).orElseThrow();
     assertNull(reloaded.getDescription());
     assertTrue(descriptionJpaRepository.findByVacancyId(vacancy.getId()).isEmpty());
   }
@@ -153,7 +153,7 @@ class VacancyRepositoryAdapterTest {
     entityManager.clear();
 
     var reloaded =
-        vacancyRepositoryAdapter.findByIdAndCompanyId(vacancy.getId(), COMPANY_ID).orElseThrow();
+        vacancyRepositoryAdapter.findByIdAndEmployerId(vacancy.getId(), EMPLOYER_ID).orElseThrow();
     assertEquals(vacancy.getContactPerson(), reloaded.getContactPerson());
     assertEquals(vacancy.getOffer(), reloaded.getOffer());
   }
@@ -170,7 +170,7 @@ class VacancyRepositoryAdapterTest {
     entityManager.clear();
 
     var reloaded =
-        vacancyRepositoryAdapter.findByIdAndCompanyId(vacancy.getId(), COMPANY_ID).orElseThrow();
+        vacancyRepositoryAdapter.findByIdAndEmployerId(vacancy.getId(), EMPLOYER_ID).orElseThrow();
     assertNull(reloaded.getContactPerson());
     assertNull(reloaded.getOffer());
   }
@@ -183,9 +183,9 @@ class VacancyRepositoryAdapterTest {
     var vacancy = VacancyFactory.getFilledCoreVacancy().build();
     vacancyRepositoryAdapter.save(vacancy);
     var firstCopy =
-        vacancyRepositoryAdapter.findByIdAndCompanyId(vacancy.getId(), COMPANY_ID).orElseThrow();
+        vacancyRepositoryAdapter.findByIdAndEmployerId(vacancy.getId(), EMPLOYER_ID).orElseThrow();
     var secondCopy =
-        vacancyRepositoryAdapter.findByIdAndCompanyId(vacancy.getId(), COMPANY_ID).orElseThrow();
+        vacancyRepositoryAdapter.findByIdAndEmployerId(vacancy.getId(), EMPLOYER_ID).orElseThrow();
     firstCopy.setJobTitle("Account Manager");
     vacancyRepositoryAdapter.save(firstCopy);
     secondCopy.setJobTitle("Key Account Manager");
@@ -203,13 +203,13 @@ class VacancyRepositoryAdapterTest {
     var vacancy = VacancyFactory.getFilledCoreVacancy().build();
     vacancyRepositoryAdapter.save(vacancy);
     var loaded =
-        vacancyRepositoryAdapter.findByIdAndCompanyId(vacancy.getId(), COMPANY_ID).orElseThrow();
+        vacancyRepositoryAdapter.findByIdAndEmployerId(vacancy.getId(), EMPLOYER_ID).orElseThrow();
     loaded.setJobTitle("Account Manager");
 
     vacancyRepositoryAdapter.save(loaded);
 
     var reloaded =
-        vacancyRepositoryAdapter.findByIdAndCompanyId(vacancy.getId(), COMPANY_ID).orElseThrow();
+        vacancyRepositoryAdapter.findByIdAndEmployerId(vacancy.getId(), EMPLOYER_ID).orElseThrow();
     assertEquals(loaded.getVersion() + 1, reloaded.getVersion());
   }
 
@@ -233,35 +233,36 @@ class VacancyRepositoryAdapterTest {
     entityManager.clear();
 
     var reloaded =
-        vacancyRepositoryAdapter.findByIdAndCompanyId(vacancy.getId(), COMPANY_ID).orElseThrow();
+        vacancyRepositoryAdapter.findByIdAndEmployerId(vacancy.getId(), EMPLOYER_ID).orElseThrow();
     assertEquals(description, reloaded.getDescription());
   }
 
   @Test
   @DisplayName(
-      "given a saved vacancy, when found with another company then it is not found, and does not"
-          + " exist for that company")
-  void givenSavedVacancyWhenFoundWithAnotherCompanyThenNotFound() {
+      "given a saved vacancy, when found with another employer then it is not found, and does not"
+          + " exist for that employer")
+  void givenSavedVacancyWhenFoundWithAnotherEmployerThenNotFound() {
     var vacancy = VacancyFactory.getFilledCoreVacancy().build();
     vacancyRepositoryAdapter.save(vacancy);
 
-    var found = vacancyRepositoryAdapter.findByIdAndCompanyId(vacancy.getId(), OTHER_COMPANY_ID);
+    var found = vacancyRepositoryAdapter.findByIdAndEmployerId(vacancy.getId(), OTHER_EMPLOYER_ID);
 
     assertTrue(found.isEmpty());
-    assertFalse(vacancyRepositoryAdapter.existsByIdAndCompanyId(vacancy.getId(), OTHER_COMPANY_ID));
+    assertFalse(
+        vacancyRepositoryAdapter.existsByIdAndEmployerId(vacancy.getId(), OTHER_EMPLOYER_ID));
   }
 
   @Test
   @DisplayName(
-      "given a saved vacancy, when found with its own company then it keeps that company, and"
+      "given a saved vacancy, when found with its own employer then it keeps that employer, and"
           + " exists for it")
-  void givenSavedVacancyWhenFoundWithItsOwnCompanyThenItKeepsThatCompany() {
+  void givenSavedVacancyWhenFoundWithItsOwnEmployerThenItKeepsThatEmployer() {
     var vacancy = VacancyFactory.getFilledCoreVacancy().build();
     vacancyRepositoryAdapter.save(vacancy);
 
-    var found = vacancyRepositoryAdapter.findByIdAndCompanyId(vacancy.getId(), COMPANY_ID);
+    var found = vacancyRepositoryAdapter.findByIdAndEmployerId(vacancy.getId(), EMPLOYER_ID);
 
-    assertEquals(COMPANY_ID, found.orElseThrow().getCompanyId());
-    assertTrue(vacancyRepositoryAdapter.existsByIdAndCompanyId(vacancy.getId(), COMPANY_ID));
+    assertEquals(EMPLOYER_ID, found.orElseThrow().getEmployerId());
+    assertTrue(vacancyRepositoryAdapter.existsByIdAndEmployerId(vacancy.getId(), EMPLOYER_ID));
   }
 }

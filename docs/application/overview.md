@@ -17,7 +17,8 @@ Hand-written code is grouped per business module (ADR 0008), each holding one or
 | Module | Aggregates and their pages |
 |--------|----------------------------|
 | `vacancy` | [vacancy](vacancy.md) (the vacancy and its manual description) and, in the `generation` sub-package, [generation](generation.md) (AI-drafted vacancy descriptions) |
-| `identity` | [identity](identity.md) (company, which the Employer API calls the employer, and user) |
+| `identity` | [identity](identity.md) (user: onboarding, profile and access to employer data) |
+| `employer` | [employer](employer.md) (the organisation a user works for and that hires through its vacancies) |
 
 ## Request flow
 
@@ -25,7 +26,7 @@ A request passes through the hexagon in one direction; each arrow is an explicit
 does not belong to.
 
 ```
-HTTP ─▶ Security filter chain (valid bearer token required; company endpoints also need an active Taldo user)
+HTTP ─▶ Security filter chain (valid bearer token required; employer endpoints also need an active Taldo user)
           ▼
         Controller (implements generated *Api interface)
           │  1. bean validation on the generated contract model (@Valid from the spec)
@@ -100,9 +101,9 @@ The response goes back up the same way: domain object ─▶ response mapper ─
   keys, fetched on the first request and cached. A token issued for another audience is treated like a forged one.
   Every endpoint requires a valid token (ADR 0006, revision 2026-11-21): no token or an invalid one is `401`.
   `AccountAuthenticationConverter` (`adapter/in/rest`) looks up the token's `sub` in `app_user` on every request
-  (`FindActingUserUseCase`, one indexed lookup) and grants the authority `COMPANY_ACCESS` only to an `ACTIVE` user.
-  `/onboarding` and `/me` need just the token; every other path needs `COMPANY_ACCESS`, so a new endpoint is closed to
-  accounts without company access by default, and such an account gets `403`. Rights never come from the token: the
+  (`FindActingUserUseCase`, one indexed lookup) and grants the authority `EMPLOYER_ACCESS` only to an `ACTIVE` user.
+  `/onboarding` and `/me` need just the token; every other path needs `EMPLOYER_ACCESS`, so a new endpoint is closed to
+  accounts without employer access by default, and such an account gets `403`. Rights never come from the token: the
   realm's roles are not read. `401` and `403` are problem responses with fixed texts, written
   by `GlobalExceptionHandler`: the entry point and access-denied handler only pass the exception to Spring MVC's `HandlerExceptionResolver`, so no problem response is built in the filter chain. Error dispatches are permitted, so a request that fails
   before a controller keeps its `500`. CSRF,
@@ -154,8 +155,8 @@ The response goes back up the same way: domain object ─▶ response mapper ─
     http://localhost:8080/realms/taldo/protocol/openid-connect/token
   ```
 
-  The token only carries `sub`; the user and company come from `app_user`, so a request needs no ids. The account
-  must exist and be verified first (register on the Keycloak login page, confirm the mail in Mailpit), and company
+  The token only carries `sub`; the user and employer come from `app_user`, so a request needs no ids. The account
+  must exist and be verified first (register on the Keycloak login page, confirm the mail in Mailpit), and employer
   endpoints need `POST /onboarding` once. The token lasts 10 minutes.
 - **Schema management is `ddl-auto: update`**: Hibernate changes the schema from the entities on startup. There are no
   migrations. Any entity change is therefore a schema change and is flagged by `guardrail-diff` (`schema-change`).
@@ -167,14 +168,12 @@ The response goes back up the same way: domain object ─▶ response mapper ─
 Open issues an agent should know about before building on top of them. Remove an entry in the PR that fixes it.
 
 - Javadoc and code comments refer to ADR 0004 and ADR 0005, which are not in `docs/adr/`.
-- `PATCH /employer` is not implemented yet and answers `501`; `GET /employer` is (see [identity](identity.md)). The
-  code still calls the employer `Company` (`domain/identity`, table `company`); the contract already uses "employer",
-  the name the code moves to, so "company" stays free for a broader concept.
+- `PATCH /employer` is not implemented yet and answers `501`; see [employer](employer.md).
 - Responses read the stored `LocalDateTime` audit timestamps as UTC (`VacancyResponseMapper`,
   `EmployerResponseMapper`), but Spring Data JPA auditing fills them from the JVM's default time zone, and the domain
   from the Europe/Amsterdam `Clock`. They are only right on a JVM that runs in UTC.
-- `BaseJpaEntity.lastModifiedBy` (an `app_user` id) is filled only for companies, by onboarding. For vacancies it
-  stays empty: there is no `AuditorAware` yet; the acting user is known on every company endpoint, but not wired into
+- `BaseJpaEntity.lastModifiedBy` (an `app_user` id) is filled only for employers, by onboarding. For vacancies it
+  stays empty: there is no `AuditorAware` yet; the acting user is known on every employer endpoint, but not wired into
   auditing (#103).
 - Tests run on H2, not PostgreSQL: behaviour only PostgreSQL has (e.g. several `NULL`s in a unique column) is not
   tested. Testcontainers is a deferred guardrail (ADR 0001).

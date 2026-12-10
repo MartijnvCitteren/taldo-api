@@ -1,7 +1,7 @@
 package eu.taldo.api.adapter.out.persistence.vacancy;
 
 import eu.taldo.api.adapter.out.persistence.BaseJpaEntity;
-import eu.taldo.api.adapter.out.persistence.identity.CompanyJpaEntity;
+import eu.taldo.api.adapter.out.persistence.employer.EmployerJpaEntity;
 import eu.taldo.api.domain.vacancy.valueobject.HoursPerWeek;
 import eu.taldo.api.domain.vacancy.valueobject.Language;
 import eu.taldo.api.domain.vacancy.valueobject.Location;
@@ -40,24 +40,24 @@ import org.hibernate.annotations.ColumnDefault;
  * e-mail address are personal data and its role is not, and anonymization needs that split per
  * column.
  *
- * <p>A vacancy belongs to one company: {@code company_id} is a foreign key to {@code company},
+ * <p>A vacancy belongs to one employer: {@code employer_id} is a foreign key to {@code employer},
  * mapped as a lazy {@code @ManyToOne} so the database guards the relation, with an index because
- * every query filters on it. The domain references the company by id only, because company and
+ * every query filters on it. The domain references the employer by id only, because employer and
  * vacancy are separate aggregates.
  */
 @Getter
 @Setter
 @Entity
-@Table(indexes = {@Index(name = "ix_vacancy_company_id", columnList = "company_id")})
+@Table(indexes = {@Index(name = "ix_vacancy_employer_id", columnList = "employer_id")})
 public class VacancyJpaEntity extends BaseJpaEntity {
   @Id private UUID id;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
   @JoinColumn(
-      name = "company_id",
+      name = "employer_id",
       nullable = false,
-      foreignKey = @ForeignKey(name = "fk_vacancy_company"))
-  private CompanyJpaEntity company;
+      foreignKey = @ForeignKey(name = "fk_vacancy_employer"))
+  private EmployerJpaEntity employer;
 
   /**
    * Optimistic lock. Not null with a default of 0, so Hibernate's schema update can add the column

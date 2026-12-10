@@ -16,7 +16,7 @@ import org.jspecify.annotations.Nullable;
  */
 @Builder
 public record ListVacanciesCommand(
-    UUID companyId,
+    UUID employerId,
     UUID userId,
     @Nullable String jobTitle,
     @Nullable List<VacancyStatus> status,

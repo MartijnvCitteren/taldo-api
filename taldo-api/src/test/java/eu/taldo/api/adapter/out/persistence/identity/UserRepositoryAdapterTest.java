@@ -5,7 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import eu.taldo.api.adapter.out.persistence.identity.mapper.CompanyJpaMapperImpl;
+import eu.taldo.api.adapter.out.persistence.employer.EmployerRepositoryAdapter;
+import eu.taldo.api.adapter.out.persistence.employer.mapper.EmployerJpaMapperImpl;
 import eu.taldo.api.adapter.out.persistence.identity.mapper.UserJpaMapperImpl;
 import eu.taldo.api.domain.identity.valueobject.EmailAddress;
 import eu.taldo.api.testSupport.IdentityFactory;
@@ -25,28 +26,28 @@ import org.springframework.test.context.ActiveProfiles;
 @Import({
   UserRepositoryAdapter.class,
   UserJpaMapperImpl.class,
-  CompanyRepositoryAdapter.class,
-  CompanyJpaMapperImpl.class
+  EmployerRepositoryAdapter.class,
+  EmployerJpaMapperImpl.class
 })
 class UserRepositoryAdapterTest {
   @Autowired private UserRepositoryAdapter adapter;
-  @Autowired private CompanyRepositoryAdapter companyAdapter;
+  @Autowired private EmployerRepositoryAdapter employerAdapter;
   @Autowired private UserJpaRepository userJpaRepository;
   @Autowired private TestEntityManager entityManager;
 
-  private UUID companyId;
+  private UUID employerId;
 
   @BeforeEach
   void setUp() {
-    var company = IdentityFactory.company();
-    companyAdapter.save(company);
-    companyId = company.getId();
+    var employer = IdentityFactory.employer();
+    employerAdapter.save(employer);
+    employerId = employer.getId();
   }
 
   @Test
   @DisplayName("given a user, when saved and found by e-mail then every field round-trips")
   void givenUserWhenSavedAndFoundByEmailThenEveryFieldRoundTrips() {
-    var user = IdentityFactory.owner(companyId);
+    var user = IdentityFactory.owner(employerId);
 
     adapter.save(user);
     flushAndClear();
@@ -57,7 +58,7 @@ class UserRepositoryAdapterTest {
     assertEquals(user.getLastName(), reloaded.getLastName());
     assertEquals(user.getEmail(), reloaded.getEmail());
     assertEquals(user.getJobRole(), reloaded.getJobRole());
-    assertEquals(companyId, reloaded.getCompanyId());
+    assertEquals(employerId, reloaded.getEmployerId());
     assertEquals(user.getMembership(), reloaded.getMembership());
     assertEquals(user.getStatus(), reloaded.getStatus());
     assertEquals(user.getSubject(), reloaded.getSubject());
@@ -69,7 +70,7 @@ class UserRepositoryAdapterTest {
       "given an owner marked as organization member, when saved again and found by subject then"
           + " the membership is stored")
   void givenOwnerMarkedAsOrganizationMemberWhenSavedAgainAndFoundBySubjectThenMembershipIsStored() {
-    var user = IdentityFactory.owner(companyId);
+    var user = IdentityFactory.owner(employerId);
     adapter.save(user);
     flushAndClear();
     user.markOrganizationMember(IdentityFactory.NOW);
@@ -85,7 +86,7 @@ class UserRepositoryAdapterTest {
   @Test
   @DisplayName("given an unknown subject, when found then empty")
   void givenUnknownSubjectWhenFoundThenEmpty() {
-    adapter.save(IdentityFactory.owner(companyId));
+    adapter.save(IdentityFactory.owner(employerId));
     flushAndClear();
 
     assertTrue(adapter.findBySubject(UUID.randomUUID().toString()).isEmpty());
@@ -94,17 +95,17 @@ class UserRepositoryAdapterTest {
   @Test
   @DisplayName("given a saved user, when another user with the same e-mail is saved then rejected")
   void givenSavedUserWhenAnotherUserWithSameEmailIsSavedThenRejected() {
-    adapter.save(IdentityFactory.owner(companyId));
+    adapter.save(IdentityFactory.owner(employerId));
     flushAndClear();
-    adapter.save(IdentityFactory.member(companyId));
+    adapter.save(IdentityFactory.member(employerId));
 
     assertThrows(DataIntegrityViolationException.class, () -> userJpaRepository.flush());
   }
 
   @Test
   @DisplayName(
-      "given a user of a company that does not exist, when saved then the foreign key rejects it")
-  void givenUserOfCompanyThatDoesNotExistWhenSavedThenTheForeignKeyRejectsIt() {
+      "given a user of an employer that does not exist, when saved then the foreign key rejects it")
+  void givenUserOfEmployerThatDoesNotExistWhenSavedThenTheForeignKeyRejectsIt() {
     adapter.save(IdentityFactory.owner(UUID.randomUUID()));
 
     assertThrows(DataIntegrityViolationException.class, () -> userJpaRepository.flush());
