@@ -7,7 +7,7 @@ This describes what is on `main` — plans and roadmap live in `.claude/CLAUDE.m
 
 | Module | Role |
 |--------|------|
-| `taldo-contracts` | OpenAPI specs, the source of truth for the HTTP API: `VacancyApi.yml` and `IdentityApi.yml`. Consumed by the frontend team. |
+| `taldo-contracts` | OpenAPI specs, the source of truth for the HTTP API: `VacancyApi.yml`, `IdentityApi.yml` and `EmployerApi.yml`. Consumed by the frontend team. `EmployerApi.yml` is a contract only: no generator execution or controller yet (see "Known gaps"). |
 | `taldo-bff` | The backend-for-frontend (ADR 0009): the browser's login and server-side session; see [bff](bff.md). |
 | `taldo-api` | The Spring Boot application. Generates the API interfaces and models from each contract at build time, one generator execution per contract (`eu.taldo.api.vacancy.adapter…`, `eu.taldo.api.identity.adapter…`). The vacancy contract gets one interface per OpenAPI tag (`VacancyApi`, `GenerationApi`). |
 
@@ -166,6 +166,9 @@ The response goes back up the same way: domain object ─▶ response mapper ─
 Open issues an agent should know about before building on top of them. Remove an entry in the PR that fixes it.
 
 - Javadoc and code comments refer to ADR 0004 and ADR 0005, which are not in `docs/adr/`.
+- `EmployerApi.yml` (`GET` and `PATCH /employer`) is not implemented yet: `taldo-api` does not generate code from it
+  and has no controller for it. The code still calls the employer `Company` (`domain/identity`, table `company`);
+  the contract already uses "employer", the name the code moves to, so "company" stays free for a broader concept.
 - `BaseJpaEntity.lastModifiedBy` (an `app_user` id) is filled only for companies, by onboarding. For vacancies it
   stays empty: there is no `AuditorAware` yet; the acting user is known on every company endpoint, but not wired into
   auditing (#103).
