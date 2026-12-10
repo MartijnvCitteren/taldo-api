@@ -1,0 +1,421 @@
+openapi: 3.1.1
+info:
+  title: Taldo Employer API
+  description: >
+    API for the employer: the organisation that hires through its vacancies, and the company a Taldo user works for.
+    Onboarding (`POST /onboarding`, Identity API) creates it from the user's e-mail domain, with a name derived from
+    that domain and nothing else. `GET /employer` returns what Taldo knows about it, `PATCH /employer` completes or
+    corrects it: name, address, registration numbers, links and a free-text description that AI vacancy texts use as
+    background.
+
+
+    The employer is always the logged-in user's own: it is derived from the access token, never named in the request,
+    so there is no id in the path.
+  version: 1.0.0
+servers:
+  - url: /api/v1
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Employer
+    description: The logged-in user's employer.
+
+paths:
+  /employer:
+    get:
+      operationId: getEmployer
+      tags: [Employer]
+      summary: Get the logged-in user's employer
+      description: >
+        Everything Taldo knows about the employer of the logged-in user. A new employer only has `name` and
+        `emailDomain` (and the audit fields); every section the users have not filled in yet is absent.
+      responses:
+        '200':
+          description: The employer of the logged-in user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployerResponse'
+              examples:
+                complete:
+                  summary: An employer whose users filled in every section
+                  value:
+                    id: 019a6f2e-4c1b-7d3e-9a52-6b8c0d1e2f30
+                    name: Acme Logistics B.V.
+                    emailDomain: acme-logistics.nl
+                    description: >
+                      Acme Logistics is a family-owned logistics company in Tilburg with 120 employees. We store and
+                      deliver goods for web shops across the Benelux, from our own warehouse and with our own fleet.
+                    address:
+                      street: Ringbaan-West
+                      houseNumber: 240A
+                      postalCode: 5038 KE
+                      city: Tilburg
+                      region: Noord-Brabant
+                      country: NL
+                    registration:
+                      chamberOfCommerceNumber: '12345678'
+                      vatNumber: NL123456789B01
+                    links:
+                      website: https://www.acme-logistics.nl
+                      linkedIn: https://www.linkedin.com/company/acme-logistics
+                      instagram: https://www.instagram.com/acmelogistics
+                      facebook: https://www.facebook.com/acmelogistics
+                    createdAt: '2026-11-02T09:14:03+01:00'
+                    lastModifiedAt: '2026-12-08T16:40:21+01:00'
+                    lastModifiedBy: 019a6f2e-4b90-7a11-8f2c-1d2e3f4a5b6c
+                justOnboarded:
+                  summary: An employer right after its first user onboarded
+                  value:
+                    id: 019a6f2e-4c1b-7d3e-9a52-6b8c0d1e2f30
+                    name: Acme-logistics
+                    emailDomain: acme-logistics.nl
+                    createdAt: '2026-11-02T09:14:03+01:00'
+                    lastModifiedAt: '2026-11-02T09:14:03+01:00'
+                    lastModifiedBy: 019a6f2e-4b90-7a11-8f2c-1d2e3f4a5b6c
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    patch:
+      operationId: updateEmployer
+      tags: [Employer]
+      summary: Partially update the logged-in user's employer
+      description: >
+        Changes the employer of the logged-in user. A field present in the request body replaces the current value; a
+        field omitted from the body, or set to `null`, is left untouched. A body without fields changes nothing and
+        returns the employer as it is.
+
+
+        A section (`address`, `registration`, `links`) is replaced as a whole, not merged field by field: a field left
+        out of a section that is sent is cleared. So `"links": {"website": "https://www.acme.nl"}` removes the other
+        links, and `"registration": {}` clears both registration numbers. `name` and `description` cannot be cleared,
+        only replaced.
+
+
+        `emailDomain` cannot be changed: it decides which users belong to the employer. Every active user of the
+        employer may change it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployerUpdateRequest'
+            examples:
+              correctName:
+                summary: A user corrects the name derived from the e-mail domain
+                value:
+                  name: Acme Logistics B.V.
+              completeProfile:
+                summary: A user fills in the address, registration numbers and links
+                value:
+                  address:
+                    street: Ringbaan-West
+                    houseNumber: 240A
+                    postalCode: 5038 KE
+                    city: Tilburg
+                    region: Noord-Brabant
+                    country: NL
+                  registration:
+                    chamberOfCommerceNumber: '12345678'
+                    vatNumber: NL123456789B01
+                  links:
+                    website: https://www.acme-logistics.nl
+                    linkedIn: https://www.linkedin.com/company/acme-logistics
+              describe:
+                summary: A user describes what the employer does
+                value:
+                  description: >
+                    Acme Logistics is a family-owned logistics company in Tilburg with 120 employees. We store and
+                    deliver goods for web shops across the Benelux, from our own warehouse and with our own fleet.
+      responses:
+        '200':
+          description: The employer after the change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployerResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/ConcurrentModification'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >
+        An access token from the identity provider (Keycloak realm `taldo`). The employer a request reaches is derived
+        from the token's user, never from the request.
+
+  responses:
+    BadRequest:
+      description: The request was malformed or failed validation.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    Unauthorized:
+      description: >
+        No access token, or an expired or invalid one. `WWW-Authenticate` is `Bearer` without a token and
+        `Bearer error="invalid_token"` with a rejected one; neither the header nor the body says why a token was
+        rejected. Log in again.
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    Forbidden:
+      description: >
+        The account has no access to its employer yet: it has not been onboarded (`POST /onboarding`), or its user
+        waits for the owner to approve them. `GET /me` tells which.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    ConcurrentModification:
+      description: >
+        The employer was changed by someone else while this request was processed. Reload it and make the change
+        again.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    UnsupportedMediaType:
+      description: >
+        The request body has a `Content-Type` this operation does not accept, or none at all. The
+        `Accept` header lists the content types it does accept; send the body again with one of
+        them. Nothing has changed.
+      headers:
+        Accept:
+          description: The content types this operation accepts for its request body.
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    InternalServerError:
+      description: An unexpected error occurred while processing the request.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+
+  schemas:
+    EmployerId:
+      type: string
+      format: uuid
+      readOnly: true
+
+    EmployerName:
+      type: string
+      description: >
+        The name candidates see. Derived from the e-mail domain at onboarding (`acme-logistics.nl` becomes
+        `Acme-logistics`) until a user corrects it. 1 to 100 characters: letters of any script, digits, spaces and
+        `& @ ' ’ ( ) + , . / ! -`, with at least one letter or digit. No leading, trailing or double spaces.
+      minLength: 1
+      maxLength: 100
+      pattern: '^(?=.*[\p{L}\p{N}])[\p{L}\p{M}\p{N}&@''’()+,./!-]+( [\p{L}\p{M}\p{N}&@''’()+,./!-]+)*$'
+
+    EmployerDescription:
+      type: string
+      description: >
+        What the employer is and does, in free text: its line of business, size, products or services, culture. AI
+        vacancy texts use it as background, so it describes the employer, never a person. Plain text: raw HTML,
+        script-like tags and control characters other than newline, carriage return and tab are rejected with `400`.
+      minLength: 1
+      maxLength: 5000
+
+    Address:
+      type: object
+      description: The employer's visiting address.
+      required: [street, houseNumber, postalCode, city, country]
+      properties:
+        street:
+          type: string
+          description: Street name, without the house number.
+          minLength: 1
+          maxLength: 100
+          pattern: '^(?=.*\p{L})[\p{L}\p{M}\p{N}''’.,/()-]+( [\p{L}\p{M}\p{N}''’.,/()-]+)*$'
+        houseNumber:
+          type: string
+          description: >
+            House number with its addition, if any: `12`, `12A`, `12-3`, `12 bis`. Starts with a digit; at most 5
+            digits, then optionally a space and an addition of up to 5 letters, digits, `/` or `-`.
+          minLength: 1
+          maxLength: 11
+          pattern: '^[0-9]{1,5}( ?[0-9A-Za-z/-]{1,5})?$'
+        postalCode:
+          type: string
+          description: >
+            Postal code as the country writes it, in upper case: `5038 KE`, `10115`, `1000-001`, `SW1A 1AA`.
+          minLength: 2
+          maxLength: 10
+          pattern: '^[0-9A-Z][0-9A-Z -]{0,8}[0-9A-Z]$'
+        city:
+          type: string
+          minLength: 1
+          maxLength: 85
+          pattern: '^(?=.*\p{L})[\p{L}\p{M}''’.()-]+( [\p{L}\p{M}''’.()-]+)*$'
+        region:
+          type: string
+          description: >
+            State, province or county, for countries that use it in an address. Optional: a Dutch address does not
+            need it.
+          minLength: 1
+          maxLength: 85
+          pattern: '^(?=.*\p{L})[\p{L}\p{M}''’.()-]+( [\p{L}\p{M}''’.()-]+)*$'
+        country:
+          type: string
+          description: ISO 3166-1 alpha-2 country code.
+          pattern: '^[A-Z]{2}$'
+
+    Registration:
+      type: object
+      description: >
+        The employer's official registration numbers. Both optional; send an empty object to clear them.
+      properties:
+        chamberOfCommerceNumber:
+          type: string
+          description: >
+            The 8-digit number in the Dutch Chamber of Commerce register (KVK-nummer). Employers registered outside
+            the Netherlands get their own field once Taldo serves them.
+          pattern: '^[0-9]{8}$'
+        vatNumber:
+          type: string
+          description: >
+            EU VAT identification number (btw-id in the Netherlands): the ISO country prefix followed by 2 to 12
+            digits, letters, `+` or `*`, without spaces or dots: `NL123456789B01`, `DE123456789`.
+          minLength: 4
+          maxLength: 14
+          pattern: '^[A-Z]{2}[0-9A-Z+*]{2,12}$'
+
+    Links:
+      type: object
+      description: >
+        The employer's own web pages. All optional; a link left out of a `links` section that is sent is cleared.
+      properties:
+        website:
+          type: string
+          description: The employer's website, starting with `https://` or `http://`.
+          maxLength: 255
+          pattern: '^https?://\S+$'
+        linkedIn:
+          type: string
+          description: The employer's LinkedIn company page.
+          maxLength: 255
+          pattern: '^https://([a-z]{2,3}\.)?linkedin\.com/company/[^\s/?#]+/?$'
+        instagram:
+          type: string
+          description: The employer's Instagram account.
+          maxLength: 255
+          pattern: '^https://(www\.)?instagram\.com/[A-Za-z0-9._]{1,30}/?$'
+        facebook:
+          type: string
+          description: The employer's Facebook page.
+          maxLength: 255
+          pattern: '^https://(www\.|m\.)?facebook\.com/\S+$'
+
+    EmployerResponse:
+      type: object
+      description: >
+        The employer. `description`, `address`, `registration` and `links` are absent until a user fills them in.
+      required: [id, name, emailDomain, createdAt, lastModifiedAt, lastModifiedBy]
+      properties:
+        id:
+          $ref: '#/components/schemas/EmployerId'
+        name:
+          $ref: '#/components/schemas/EmployerName'
+        emailDomain:
+          type: string
+          description: >
+            The lower-case e-mail domain of the employer's users. Every verified account with an address at this
+            domain belongs to this employer. Set at onboarding, never changed.
+          readOnly: true
+          maxLength: 75
+        description:
+          $ref: '#/components/schemas/EmployerDescription'
+        address:
+          $ref: '#/components/schemas/Address'
+        registration:
+          $ref: '#/components/schemas/Registration'
+        links:
+          $ref: '#/components/schemas/Links'
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+        lastModifiedAt:
+          type: string
+          format: date-time
+          readOnly: true
+        lastModifiedBy:
+          type: string
+          format: uuid
+          description: The id of the user who last created or changed the employer.
+          readOnly: true
+
+    EmployerUpdateRequest:
+      type: object
+      description: >
+        Body for `PATCH /employer`. Every field is optional; an omitted or `null` field is left untouched. A section
+        that is sent replaces the current one as a whole.
+      properties:
+        name:
+          $ref: '#/components/schemas/EmployerName'
+        description:
+          $ref: '#/components/schemas/EmployerDescription'
+        address:
+          $ref: '#/components/schemas/Address'
+        registration:
+          $ref: '#/components/schemas/Registration'
+        links:
+          $ref: '#/components/schemas/Links'
+
+    ProblemDetails:
+      type: object
+      description: RFC 9457 Problem Details for HTTP APIs.
+      required: [title, status]
+      properties:
+        type:
+          type: string
+          format: uri
+          default: about:blank
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri
+        errors:
+          type: array
+          description: Extension member listing field-level validation failures, when applicable.
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field:
+                type: string
+              message:
+                type: string
