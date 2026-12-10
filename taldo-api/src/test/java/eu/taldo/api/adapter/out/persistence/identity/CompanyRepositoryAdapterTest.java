@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import eu.taldo.api.adapter.out.persistence.identity.mapper.CompanyJpaMapperImpl;
-import eu.taldo.api.domain.identity.Company;
+import eu.taldo.api.domain.company.Company;
 import eu.taldo.api.testSupport.IdentityFactory;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

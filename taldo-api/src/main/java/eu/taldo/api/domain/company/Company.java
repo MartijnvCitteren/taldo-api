@@ -1,4 +1,4 @@
-package eu.taldo.api.domain.identity;
+package eu.taldo.api.domain.company;
 
 import eu.taldo.api.domain.BaseObject;
 import eu.taldo.api.domain.UuidV7Generator;

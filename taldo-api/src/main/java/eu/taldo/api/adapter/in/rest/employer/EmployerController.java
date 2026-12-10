@@ -1,9 +1,9 @@
-package eu.taldo.api.adapter.in.rest.identity;
+package eu.taldo.api.adapter.in.rest.employer;
 
 import eu.taldo.api.adapter.in.rest.EndpointNotImplementedException;
 import eu.taldo.api.adapter.in.rest.authentication.AuthenticatedUser;
-import eu.taldo.api.adapter.in.rest.identity.mapper.response.EmployerResponseMapper;
-import eu.taldo.api.application.port.in.identity.GetCompanyUseCase;
+import eu.taldo.api.adapter.in.rest.employer.mapper.EmployerResponseMapper;
+import eu.taldo.api.application.port.in.employer.GetCompanyUseCase;
 import eu.taldo.api.employer.adapter.in.rest.EmployerApi;
 import eu.taldo.api.employer.adapter.in.web.contract.EmployerResponse;
 import eu.taldo.api.employer.adapter.in.web.contract.EmployerUpdateRequest;

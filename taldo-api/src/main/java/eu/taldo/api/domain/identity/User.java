@@ -2,6 +2,7 @@ package eu.taldo.api.domain.identity;
 
 import eu.taldo.api.domain.BaseObject;
 import eu.taldo.api.domain.UuidV7Generator;
+import eu.taldo.api.domain.company.Company;
 import eu.taldo.api.domain.identity.valueobject.EmailAddress;
 import eu.taldo.api.domain.identity.valueobject.JobRole;
 import eu.taldo.api.domain.identity.valueobject.Membership;

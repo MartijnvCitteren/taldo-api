@@ -25,7 +25,7 @@ import eu.taldo.api.application.port.out.identity.IdentityProfile;
 import eu.taldo.api.application.port.out.identity.IdentityProvider;
 import eu.taldo.api.application.port.out.identity.PublicEmailDomains;
 import eu.taldo.api.application.port.out.identity.UserRepository;
-import eu.taldo.api.domain.identity.Company;
+import eu.taldo.api.domain.company.Company;
 import eu.taldo.api.domain.identity.User;
 import eu.taldo.api.domain.identity.exception.OnboardingNotAllowedException;
 import eu.taldo.api.domain.identity.exception.UserAlreadyOnboardedException;

@@ -1,6 +1,6 @@
-package eu.taldo.api.adapter.in.rest.identity.mapper.response;
+package eu.taldo.api.adapter.in.rest.employer.mapper;
 
-import eu.taldo.api.domain.identity.Company;
+import eu.taldo.api.domain.company.Company;
 import eu.taldo.api.employer.adapter.in.web.contract.EmployerResponse;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;

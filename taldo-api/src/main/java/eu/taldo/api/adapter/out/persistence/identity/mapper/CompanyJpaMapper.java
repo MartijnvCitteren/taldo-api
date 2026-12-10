@@ -1,7 +1,7 @@
 package eu.taldo.api.adapter.out.persistence.identity.mapper;
 
 import eu.taldo.api.adapter.out.persistence.identity.CompanyJpaEntity;
-import eu.taldo.api.domain.identity.Company;
+import eu.taldo.api.domain.company.Company;
 import org.mapstruct.Mapper;
 import org.mapstruct.ReportingPolicy;
 

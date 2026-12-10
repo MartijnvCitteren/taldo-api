@@ -1,6 +1,6 @@
 package eu.taldo.api.testSupport;
 
-import eu.taldo.api.domain.identity.Company;
+import eu.taldo.api.domain.company.Company;
 import eu.taldo.api.domain.identity.User;
 import eu.taldo.api.domain.identity.valueobject.EmailAddress;
 import eu.taldo.api.domain.identity.valueobject.JobRole;

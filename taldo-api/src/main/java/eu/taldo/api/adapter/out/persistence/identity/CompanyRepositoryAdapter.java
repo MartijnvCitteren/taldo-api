@@ -2,7 +2,7 @@ package eu.taldo.api.adapter.out.persistence.identity;
 
 import eu.taldo.api.adapter.out.persistence.identity.mapper.CompanyJpaMapper;
 import eu.taldo.api.application.port.out.identity.CompanyRepository;
-import eu.taldo.api.domain.identity.Company;
+import eu.taldo.api.domain.company.Company;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;

@@ -1,8 +1,8 @@
-package eu.taldo.api.application.service.identity;
+package eu.taldo.api.application.service.employer;
 
-import eu.taldo.api.application.port.in.identity.GetCompanyUseCase;
+import eu.taldo.api.application.port.in.employer.GetCompanyUseCase;
 import eu.taldo.api.application.port.out.identity.CompanyRepository;
-import eu.taldo.api.domain.identity.Company;
+import eu.taldo.api.domain.company.Company;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

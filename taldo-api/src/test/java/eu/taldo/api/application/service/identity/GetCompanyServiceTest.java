@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.when;
 
 import eu.taldo.api.application.port.out.identity.CompanyRepository;
+import eu.taldo.api.application.service.employer.GetCompanyService;
 import eu.taldo.api.testSupport.IdentityFactory;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;

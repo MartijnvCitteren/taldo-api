@@ -1,6 +1,6 @@
 package eu.taldo.api.application.port.out.identity;
 
-import eu.taldo.api.domain.identity.Company;
+import eu.taldo.api.domain.company.Company;
 import java.util.Optional;
 import java.util.UUID;
 

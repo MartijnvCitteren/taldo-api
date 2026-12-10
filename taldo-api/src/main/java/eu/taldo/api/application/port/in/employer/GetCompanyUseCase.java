@@ -1,6 +1,6 @@
-package eu.taldo.api.application.port.in.identity;
+package eu.taldo.api.application.port.in.employer;
 
-import eu.taldo.api.domain.identity.Company;
+import eu.taldo.api.domain.company.Company;
 import java.util.UUID;
 
 public interface GetCompanyUseCase {
