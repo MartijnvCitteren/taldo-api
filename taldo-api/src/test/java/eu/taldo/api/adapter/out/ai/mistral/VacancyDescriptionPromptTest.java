@@ -89,7 +89,7 @@ class VacancyDescriptionPromptTest {
   @Test
   @DisplayName("given nested delimiter brackets, when stripped then none remain")
   void givenNestedDelimitersWhenStrippedThenNoneRemain() {
-    assertEquals("x", VacancyDescriptionPrompt.stripDelimiters("[[[[[[x]]]]]]"));
+    assertEquals("x", PromptDelimiters.strip("[[[[[[x]]]]]]"));
   }
 
   @Test

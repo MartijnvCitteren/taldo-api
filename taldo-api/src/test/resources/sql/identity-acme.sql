@@ -1,9 +1,12 @@
 -- Two onboarded employers, each linked to its Keycloak organization:
--- - acme.nl, with its founder as owner and organization member, and a colleague who waits for the
---   founder's approval;
+-- - acme.nl, with its founder Anna as owner and organization member (the employer's admin: reads and
+--   changes the employer), a colleague Sanne who is an active member (reads the employer, 403 on a
+--   change) and a colleague Piet who waits for the founder's approval (403 on every employer endpoint);
 -- - initech.nl, with its founder, to check that an employer never reaches another employer's data.
 -- Runs before every test method that needs them and clears what an earlier test left behind:
--- vacancies first (their employer_id is a foreign key to employer), then users, then employers.
+-- vacancies and website profiles first (their employer_id is a foreign key to employer), then users,
+-- then employers.
+delete from employer_website_profile;
 delete from vacancy_description_generation;
 delete from vacancy_description_jpa_entity;
 delete from vacancy_jpa_entity;
@@ -28,6 +31,9 @@ values
   ('0199c9a0-0000-7000-8000-00000000a004', '5b9c3f0e-0000-4000-8000-00000000a005', 'Piet', 'Jansen',
    'piet@acme.nl', 'RECRUITER', '0199c9a0-0000-7000-8000-00000000a001', 'MEMBER', 'PENDING_APPROVAL', false,
    TIMESTAMP '2026-01-02 09:00:00', TIMESTAMP '2026-01-02 09:00:00'),
+  ('0199c9a0-0000-7000-8000-00000000a006', '5b9c3f0e-0000-4000-8000-00000000a007', 'Sanne', 'Bakker',
+   'sanne@acme.nl', 'RECRUITER', '0199c9a0-0000-7000-8000-00000000a001', 'MEMBER', 'ACTIVE', false,
+   TIMESTAMP '2026-01-03 09:00:00', TIMESTAMP '2026-01-03 09:00:00'),
   ('0199c9a0-0000-7000-8000-00000000b002', '5b9c3f0e-0000-4000-8000-00000000b003', 'Bram', 'Visser',
    'bram@initech.nl', 'HIRING_MANAGER', '0199c9a0-0000-7000-8000-00000000b001', 'OWNER', 'ACTIVE', true,
    TIMESTAMP '2026-01-01 09:00:00', TIMESTAMP '2026-01-01 09:00:00');

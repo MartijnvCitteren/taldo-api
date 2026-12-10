@@ -3,8 +3,8 @@ package eu.taldo.api.adapter.out.ai.mistral;
 import eu.taldo.api.shared.exception.BaseException;
 
 /**
- * The model's answer cannot be used as a draft. Internal to the adapter: it becomes {@code
- * INVALID_OUTPUT} and never leaves {@link MistralVacancyDescriptionGenerator}.
+ * The model's answer cannot be used. Internal to the Mistral adapters: each turns it into its own
+ * failure outcome, so it never leaves this package.
  */
 class InvalidModelOutputException extends BaseException {
 

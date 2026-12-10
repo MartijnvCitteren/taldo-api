@@ -5,9 +5,6 @@ import eu.taldo.api.application.port.out.vacancy.generation.VacancyDescriptionGe
 import eu.taldo.api.domain.vacancy.generation.valueobject.GeneratedDraft;
 import eu.taldo.api.domain.vacancy.generation.valueobject.GenerationFailureReason;
 import eu.taldo.api.domain.vacancy.generation.valueobject.GenerationInput;
-import java.net.SocketTimeoutException;
-import java.net.http.HttpTimeoutException;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.ai.chat.client.ChatClient;
@@ -49,7 +46,7 @@ public class MistralVacancyDescriptionGenerator implements VacancyDescriptionGen
 
   @Override
   public GenerationResult generate(GenerationInput input) {
-    var canary = "ref-" + UUID.randomUUID();
+    var canary = MistralResponses.newCanary();
     try {
       return processResponse(callMistral(input, canary), canary);
     } catch (InvalidModelOutputException e) {
@@ -74,9 +71,8 @@ public class MistralVacancyDescriptionGenerator implements VacancyDescriptionGen
   }
 
   private GenerationResult processResponse(ChatResponse response, String canary) {
-    var text = textOf(response);
+    var text = MistralResponses.usableText(response, canary);
     var model = response.getMetadata().getModel();
-    validateResponse(text, model, canary);
 
     var answer = parse(text);
     if (!answer.inputRelevant()) {
@@ -87,27 +83,6 @@ public class MistralVacancyDescriptionGenerator implements VacancyDescriptionGen
     var draft = new GeneratedDraft(answer.summary(), answer.jobDescription(), answer.tasks());
     GeneratedDraftValidator.validate(draft);
     return new GenerationResult.Drafted(draft, model, VacancyDescriptionPrompt.VERSION);
-  }
-
-  private static String textOf(ChatResponse response) {
-    var result = response == null ? null : response.getResult();
-    if (result == null) {
-      throw new InvalidModelOutputException("has no result");
-    }
-    return result.getOutput().getText();
-  }
-
-  /** Checks the raw answer before it is parsed. */
-  private static void validateResponse(String text, String model, String canary) {
-    if (text == null || text.isBlank()) {
-      throw new InvalidModelOutputException("is an empty message");
-    }
-    if (text.contains(canary)) {
-      throw new InvalidModelOutputException("contains the canary token; the instructions leaked");
-    }
-    if (model == null || model.isBlank()) {
-      throw new InvalidModelOutputException("reports no model version");
-    }
   }
 
   private static MistralDraftResponse parse(String text) {
@@ -125,21 +100,12 @@ public class MistralVacancyDescriptionGenerator implements VacancyDescriptionGen
    * is a provider error.
    */
   private static GenerationResult handleProviderFailure(RuntimeException e) {
-    if (hasTimeoutCause(e)) {
+    if (MistralResponses.hasTimeoutCause(e)) {
       log.warn("Mistral did not answer in time: {}", e.toString());
       return rejected(GenerationFailureReason.TIMEOUT);
     }
     log.warn("Mistral call failed after its retries: {}", e.toString());
     return rejected(GenerationFailureReason.PROVIDER_ERROR);
-  }
-
-  private static boolean hasTimeoutCause(Throwable e) {
-    for (Throwable cause = e; cause != null; cause = cause.getCause()) {
-      if (cause instanceof HttpTimeoutException || cause instanceof SocketTimeoutException) {
-        return true;
-      }
-    }
-    return false;
   }
 
   private static GenerationResult rejected(GenerationFailureReason reason) {

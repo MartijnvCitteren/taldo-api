@@ -6,6 +6,7 @@ import eu.taldo.api.application.port.out.identity.UserRepository;
 import eu.taldo.api.domain.identity.User;
 import eu.taldo.api.domain.identity.valueobject.EmailAddress;
 import java.util.Optional;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -25,6 +26,11 @@ public class UserRepositoryAdapter implements UserRepository {
     var entity = jpaMapper.toJpaEntity(user);
     entity.setEmployer(employerJpaRepository.getReferenceById(user.getEmployerId()));
     jpaRepository.save(entity);
+  }
+
+  @Override
+  public Optional<User> findById(UUID id) {
+    return jpaRepository.findById(id).map(jpaMapper::toDomain);
   }
 
   @Override

@@ -16,16 +16,12 @@ import org.springframework.stereotype.Component;
  * the version it used.
  *
  * <p>The user's answers go into the user message only, each wrapped in fixed delimiters that the
- * system prompt declares to be data. The delimiter brackets are stripped from the answers first, so
- * an answer cannot close its own block and pose as an instruction.
+ * system prompt declares to be data ({@link PromptDelimiters}).
  */
 @Component
 class VacancyDescriptionPrompt {
 
   static final String VERSION = "vacancy-description/V1.0.0";
-
-  private static final String DELIMITER_OPEN = "[[[";
-  private static final String DELIMITER_CLOSE = "]]]";
 
   private final PromptTemplate systemTemplate = load("system.st");
   private final PromptTemplate userTemplate = load("user.st");
@@ -44,20 +40,11 @@ class VacancyDescriptionPrompt {
     return userTemplate
         .render(
             Map.of(
-                "jobTitle", stripDelimiters(input.jobTitle()),
-                "mostImportantTasks", stripDelimiters(input.mostImportantTasks()),
-                "team", stripDelimiters(input.team()),
-                "whyNiceJob", stripDelimiters(input.whyNiceJob())))
+                "jobTitle", PromptDelimiters.strip(input.jobTitle()),
+                "mostImportantTasks", PromptDelimiters.strip(input.mostImportantTasks()),
+                "team", PromptDelimiters.strip(input.team()),
+                "whyNiceJob", PromptDelimiters.strip(input.whyNiceJob())))
         .strip();
-  }
-
-  static String stripDelimiters(String text) {
-    String stripped = text;
-    // Repeat until stable: removing "[[[" from "[[[[[[" leaves "[[[" again.
-    while (stripped.contains(DELIMITER_OPEN) || stripped.contains(DELIMITER_CLOSE)) {
-      stripped = stripped.replace(DELIMITER_OPEN, "").replace(DELIMITER_CLOSE, "");
-    }
-    return stripped;
   }
 
   private static String languageName(Language language) {

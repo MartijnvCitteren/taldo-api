@@ -89,11 +89,15 @@ The response goes back up the same way: domain object ─▶ response mapper ─
   instance runs every job, so jobs must be idempotent. The only job is the generation retention clean-up.
 - **Outbound HTTP**: `spring.http.clients.*` sets a 5 s connect and 15 s read timeout on the JDK HTTP client for every
   `RestClient` built from Spring Boot's builder. Users: the Mistral adapter and the Keycloak adapter (both its Admin
-  API client and its token client); give a new integration its own settings if these do not fit.
+  API client and its token client); give a new integration its own settings if these do not fit, as the website
+  reader does (60 s read timeout: the provider searches and reads the website within that one call).
 - **AI**: Mistral through Spring AI, chat model only (embedding, moderation and OCR auto-configuration are switched off
   with `spring.ai.model.*: none`). Retries are configured explicitly (`spring.ai.retry.*`, 3 attempts, 429 and 5xx
-  only); the Spring AI default retries for minutes. Calls to the provider are a recurring cost per generation. Tests
-  replace Mistral with WireMock (`MistralStub`), never with a mock of our own port.
+  only); the Spring AI default retries for minutes. Calls to the provider are a recurring cost per generation. The
+  website profile also uses Mistral's Conversations API with its `web_search` tool, through its own `RestClient`:
+  Taldo never fetches a website itself (ADR 0011). Untrusted text reaches a model only inside `[[[…]]]` delimiters,
+  and website text passes a separate injection-screening call before a model writes from it. Tests replace Mistral
+  with WireMock (`MistralStub`), never with a mock of our own port.
 - **CORS**: allowed origins come from `taldo.cors.allowed-origins` (`CORS_ALLOWED_ORIGINS`); empty means no CORS
   mapping at all.
 - **Security**: one `SecurityFilterChain` (`SecurityConfig`). The backend is an OAuth2 resource server for Keycloak's
@@ -168,7 +172,6 @@ The response goes back up the same way: domain object ─▶ response mapper ─
 Open issues an agent should know about before building on top of them. Remove an entry in the PR that fixes it.
 
 - Javadoc and code comments refer to ADR 0004 and ADR 0005, which are not in `docs/adr/`.
-- `PATCH /employer` is not implemented yet and answers `501`; see [employer](employer.md).
 - Responses read the stored `LocalDateTime` audit timestamps as UTC (`VacancyResponseMapper`,
   `EmployerResponseMapper`), but Spring Data JPA auditing fills them from the JVM's default time zone, and the domain
   from the Europe/Amsterdam `Clock`. They are only right on a JVM that runs in UTC.

@@ -23,6 +23,13 @@ public class Constants {
   public static final String VACANCY_MODIFIED_CONCURRENTLY_DETAIL =
       "The vacancy was changed by someone else in the meantime. Reload it and make your change"
           + " again.";
+  public static final String EMPLOYER_MODIFIED_CONCURRENTLY_TITLE = "Employer changed";
+  public static final String EMPLOYER_MODIFIED_CONCURRENTLY_DETAIL =
+      "The employer was changed by someone else in the meantime. Reload it and make your change"
+          + " again.";
+  public static final String NOT_EMPLOYER_ADMIN_TITLE = "Not an employer admin";
+  public static final String NOT_EMPLOYER_ADMIN_DETAIL =
+      "Only an admin of your employer can change it. Nothing has changed.";
   public static final String ILLEGAL_TRANSITION_TITLE = "Status change not allowed";
   public static final String ILLEGAL_TRANSITION_DETAIL =
       "The vacancy cannot make this status change from its current status. Reload it to see its"

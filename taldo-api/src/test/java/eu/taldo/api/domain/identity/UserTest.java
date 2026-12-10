@@ -37,6 +37,18 @@ class UserTest {
   }
 
   @Test
+  @DisplayName("given an active owner, when asked whether they are the employer's admin then yes")
+  void givenActiveOwnerWhenAskedWhetherEmployerAdminThenYes() {
+    assertTrue(IdentityFactory.owner(EMPLOYER_ID).isEmployerAdmin());
+  }
+
+  @Test
+  @DisplayName("given a member, when asked whether they are the employer's admin then no")
+  void givenMemberWhenAskedWhetherEmployerAdminThenNo() {
+    assertFalse(IdentityFactory.member(EMPLOYER_ID).isEmployerAdmin());
+  }
+
+  @Test
   @DisplayName("given a member pending approval, when asked for employer access then refused")
   void givenMemberPendingApprovalWhenAskedForEmployerAccessThenRefused() {
     var user = IdentityFactory.member(EMPLOYER_ID);
