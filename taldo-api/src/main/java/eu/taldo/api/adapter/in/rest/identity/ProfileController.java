@@ -3,8 +3,8 @@ package eu.taldo.api.adapter.in.rest.identity;
 import eu.taldo.api.adapter.in.rest.authentication.AuthenticatedUser;
 import eu.taldo.api.adapter.in.rest.identity.mapper.request.NameChangeRequestMapper;
 import eu.taldo.api.adapter.in.rest.identity.mapper.response.ProfileResponseMapper;
+import eu.taldo.api.application.port.in.employer.GetEmployerUseCase;
 import eu.taldo.api.application.port.in.identity.ChangeNameUseCase;
-import eu.taldo.api.application.port.in.identity.GetCompanyUseCase;
 import eu.taldo.api.application.port.in.identity.GetProfileUseCase;
 import eu.taldo.api.domain.identity.User;
 import eu.taldo.api.identity.adapter.in.rest.MeApi;
@@ -24,7 +24,7 @@ public class ProfileController implements MeApi {
   private final NameChangeRequestMapper nameChangeRequestMapper;
   private final ChangeNameUseCase changeNameUseCase;
   private final GetProfileUseCase getProfileUseCase;
-  private final GetCompanyUseCase getCompanyUseCase;
+  private final GetEmployerUseCase getEmployerUseCase;
   private final ProfileResponseMapper profileResponseMapper;
 
   @Override
@@ -37,8 +37,8 @@ public class ProfileController implements MeApi {
   }
 
   private ProfileResponse toProfileResponse(User user) {
-    var company = getCompanyUseCase.getCompany(user.getCompanyId());
-    return profileResponseMapper.toResponse(user, company.getName());
+    var employer = getEmployerUseCase.getEmployer(user.getEmployerId());
+    return profileResponseMapper.toResponse(user, employer.getName());
   }
 
   @Override

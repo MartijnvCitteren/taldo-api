@@ -23,12 +23,12 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
  *
  * <p>Every endpoint requires a valid token (ADR 0006, revision 2026-11-21). The identity endpoints
  * that act on the logged-in account ({@code /onboarding}, {@code /me}) need nothing more: they work
- * before onboarding and while a user waits for approval. Every other endpoint reaches company data
- * and needs the {@link #COMPANY_ACCESS} authority, which the token converter grants from Taldo's
- * own user, not from the token. So a new endpoint is closed to accounts without company access
+ * before onboarding and while a user waits for approval. Every other endpoint reaches employer data
+ * and needs the {@link #EMPLOYER_ACCESS} authority, which the token converter grants from Taldo's
+ * own user, not from the token. So a new endpoint is closed to accounts without employer access
  * unless it is added here on purpose.
  *
- * <p>No token, or an invalid one, is {@code 401}; a valid token without company access is {@code
+ * <p>No token, or an invalid one, is {@code 401}; a valid token without employer access is {@code
  * 403}. The filter chain only hands the exception to Spring MVC's exception resolver, so the {@code
  * GlobalExceptionHandler} writes these responses like every other problem response: no controller
  * advice runs in a filter otherwise.
@@ -48,8 +48,8 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 public class SecurityConfig {
 
-  /** The authority of an account that acts as a user with access to its company's data. */
-  public static final String COMPANY_ACCESS = "COMPANY_ACCESS";
+  /** The authority of an account that acts as a user with access to its employer's data. */
+  public static final String EMPLOYER_ACCESS = "EMPLOYER_ACCESS";
 
   @Bean
   SecurityFilterChain securityFilterChain(
@@ -71,7 +71,7 @@ public class SecurityConfig {
                 .requestMatchers("/onboarding", "/me")
                 .authenticated()
                 .anyRequest()
-                .hasAuthority(COMPANY_ACCESS))
+                .hasAuthority(EMPLOYER_ACCESS))
         .oauth2ResourceServer(resourceServer ->
             resourceServer
                 .jwt(jwt -> jwt.jwtAuthenticationConverter(accountAuthenticationConverter))

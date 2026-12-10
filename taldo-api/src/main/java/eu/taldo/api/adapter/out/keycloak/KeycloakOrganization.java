@@ -14,12 +14,12 @@ record KeycloakOrganization(
   record Domain(String name) {}
 
   /**
-   * The organization of a company: name and domain are the e-mail domain, because the derived
-   * company name is not unique (ADR 0006, section 4), and the alias is the company id.
+   * The organization of an employer: name and domain are the e-mail domain, because the derived
+   * employer name is not unique (ADR 0006, section 4), and the alias is the employer id.
    */
-  static KeycloakOrganization of(String emailDomain, String companyId) {
+  static KeycloakOrganization of(String emailDomain, String employerId) {
     return new KeycloakOrganization(
-        null, emailDomain, companyId, true, List.of(new Domain(emailDomain)));
+        null, emailDomain, employerId, true, List.of(new Domain(emailDomain)));
   }
 
   boolean hasDomain(String emailDomain) {

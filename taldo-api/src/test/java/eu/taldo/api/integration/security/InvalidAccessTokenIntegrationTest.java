@@ -20,7 +20,7 @@ import org.springframework.http.HttpStatus;
 
 /**
  * Every endpoint requires a valid access token: without one, or with an expired, forged or
- * malformed one, a company endpoint answers {@code 401} with the RFC 6750 challenge and a problem
+ * malformed one, an employer endpoint answers {@code 401} with the RFC 6750 challenge and a problem
  * body that does not say why the token was rejected.
  */
 class InvalidAccessTokenIntegrationTest extends BaseIntegrationTest {
@@ -43,9 +43,9 @@ class InvalidAccessTokenIntegrationTest extends BaseIntegrationTest {
   @ParameterizedTest(name = "{0}")
   @MethodSource("unauthenticatedRequests")
   @DisplayName(
-      "given no valid access token, when calling a company endpoint then 401 with the challenge"
+      "given no valid access token, when calling an employer endpoint then 401 with the challenge"
           + " and a problem body")
-  void givenNoValidAccessTokenWhenCallingCompanyEndpointThen401WithChallengeAndProblem(
+  void givenNoValidAccessTokenWhenCallingEmployerEndpointThen401WithChallengeAndProblem(
       String problem, @Nullable String accessToken, String challenge) {
     var request = accessToken == null ? given() : given().auth().oauth2(accessToken);
 

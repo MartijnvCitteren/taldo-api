@@ -18,8 +18,8 @@ import org.springframework.stereotype.Service;
 
 /**
  * Answers a poll. A generation is only found through the vacancy it was started for, and that
- * vacancy only through its own company, so a generation id cannot be used to read a draft via
- * another vacancy's URL or by another company. Both cases look like a generation that does not
+ * vacancy only through its own employer, so a generation id cannot be used to read a draft via
+ * another vacancy's URL or by another employer. Both cases look like a generation that does not
  * exist.
  *
  * <p>A failed generation is reported as an exception per kind of failure, so the REST adapter maps
@@ -36,15 +36,15 @@ public class GetVacancyDescriptionGenerationService
   private final Clock clock;
 
   @Override
-  public VacancyDescriptionGeneration get(UUID companyId, UUID vacancyId, UUID generationId) {
-    throwIfVacancyNotOfCompany(companyId, vacancyId, generationId);
+  public VacancyDescriptionGeneration get(UUID employerId, UUID vacancyId, UUID generationId) {
+    throwIfVacancyNotOfEmployer(employerId, vacancyId, generationId);
     var generation = getGenerationOfVacancy(vacancyId, generationId);
     throwIfFailed(generation);
     return generation;
   }
 
-  private void throwIfVacancyNotOfCompany(UUID companyId, UUID vacancyId, UUID generationId) {
-    if (!vacancyRepository.existsByIdAndCompanyId(vacancyId, companyId)) {
+  private void throwIfVacancyNotOfEmployer(UUID employerId, UUID vacancyId, UUID generationId) {
+    if (!vacancyRepository.existsByIdAndEmployerId(vacancyId, employerId)) {
       throw new VacancyDescriptionGenerationNotFoundException(vacancyId, generationId);
     }
   }

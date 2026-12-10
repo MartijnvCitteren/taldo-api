@@ -36,14 +36,14 @@ class AccountAuthenticationConverterTest {
 
   @Test
   @DisplayName(
-      "given an account with an acting user, when converted then it has company access as that"
+      "given an account with an acting user, when converted then it has employer access as that"
           + " user")
-  void givenAccountWithActingUserWhenConvertedThenItHasCompanyAccessAsThatUser() {
+  void givenAccountWithActingUserWhenConvertedThenItHasEmployerAccessAsThatUser() {
     when(findActingUserUseCase.findActingUser(SUBJECT)).thenReturn(Optional.of(ACTING_USER));
 
     var authentication = (AccountAuthentication) converter.convert(token(SUBJECT));
 
-    assertEquals(List.of(SecurityConfig.COMPANY_ACCESS), authorities(authentication));
+    assertEquals(List.of(SecurityConfig.EMPLOYER_ACCESS), authorities(authentication));
     assertEquals(Optional.of(ACTING_USER), authentication.getActingUser());
     assertEquals(SUBJECT, authentication.getName());
     assertTrue(authentication.isAuthenticated());
@@ -52,8 +52,8 @@ class AccountAuthenticationConverterTest {
   @Test
   @DisplayName(
       "given an account without an acting user, when converted then it is authenticated without"
-          + " company access")
-  void givenAccountWithoutActingUserWhenConvertedThenAuthenticatedWithoutCompanyAccess() {
+          + " employer access")
+  void givenAccountWithoutActingUserWhenConvertedThenAuthenticatedWithoutEmployerAccess() {
     when(findActingUserUseCase.findActingUser(SUBJECT)).thenReturn(Optional.empty());
 
     var authentication = (AccountAuthentication) converter.convert(token(SUBJECT));

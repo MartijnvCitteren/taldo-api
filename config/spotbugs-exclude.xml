@@ -7,6 +7,9 @@
     <Package name="~eu\.taldo\.api\.vacancy\.adapter\.in\..*"/>
   </Match>
   <Match>
+    <Package name="~eu\.taldo\.api\.employer\.adapter\.in\..*"/>
+  </Match>
+  <Match>
     <Class name="~.*MapperImpl"/>
   </Match>
 </FindBugsFilter>

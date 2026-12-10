@@ -26,7 +26,7 @@ public class UpdateVacancyService implements UpdateVacancyUseCase {
   @Override
   @Transactional
   public Vacancy updateVacancy(UpdateVacancyCommand command) {
-    Vacancy vacancy = getVacancy(command.vacancyId(), command.companyId());
+    Vacancy vacancy = getVacancy(command.vacancyId(), command.employerId());
 
     applyChanges(command, vacancy);
 
@@ -36,9 +36,9 @@ public class UpdateVacancyService implements UpdateVacancyUseCase {
     return vacancy;
   }
 
-  private Vacancy getVacancy(UUID vacancyId, UUID companyId) {
+  private Vacancy getVacancy(UUID vacancyId, UUID employerId) {
     return vacancyRepository
-        .findByIdAndCompanyId(vacancyId, companyId)
+        .findByIdAndEmployerId(vacancyId, employerId)
         .orElseThrow(() -> new VacancyNotFoundException(vacancyId));
   }
 

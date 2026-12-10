@@ -53,7 +53,7 @@ class ListRequestMapperTest {
             OffsetCursor.toCursor(offset),
             limit);
 
-    assertEquals(ACTING_USER.companyId(), result.companyId());
+    assertEquals(ACTING_USER.employerId(), result.employerId());
     assertEquals(ACTING_USER.userId(), result.userId());
     assertEquals(jobTitle, result.jobTitle());
     assertEquals(

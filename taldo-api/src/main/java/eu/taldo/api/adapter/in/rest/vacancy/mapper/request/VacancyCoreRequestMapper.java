@@ -21,7 +21,7 @@ import org.mapstruct.ReportingPolicy;
     unmappedTargetPolicy = ReportingPolicy.WARN)
 public interface VacancyCoreRequestMapper {
 
-  @Mapping(target = "companyId", source = "companyId")
+  @Mapping(target = "employerId", source = "employerId")
   @Mapping(target = "hoursPerWeek", source = "vacancyCoreRequest")
-  CreateCoreVacancyCommand toCommand(UUID companyId, VacancyCoreRequest vacancyCoreRequest);
+  CreateCoreVacancyCommand toCommand(UUID employerId, VacancyCoreRequest vacancyCoreRequest);
 }

@@ -19,7 +19,7 @@ technology (`adapter/out/ai/mistral`).
 | `input` | `GenerationInput`: snapshot of the vacancy's job title and language plus the three answers. |
 | `status` | `PENDING` → `COMPLETED` or `FAILED`. |
 | `failureReason` | `PROVIDER_ERROR`, `PROVIDER_UNAVAILABLE`, `TIMEOUT`, `INPUT_REJECTED`, `INVALID_OUTPUT`; only when `FAILED`. |
-| `draft` | `GeneratedDraft(summary, jobDescription, tasks)`; only when `COMPLETED`. `whatWeOffer` and `aboutUs` are never generated: there are no facts for them until company data exists. |
+| `draft` | `GeneratedDraft(summary, jobDescription, tasks)`; only when `COMPLETED`. `whatWeOffer` and `aboutUs` are never generated: there are no facts for them until employer data exists. |
 | `model`, `promptVersion` | What produced the draft. |
 | `requestedAt`, `completedAt` | `completedAt` is set in either final state. |
 
@@ -68,10 +68,10 @@ GET /vacancy/{id}/generate-description/{generationId}
   that was just started.
 - If the generator throws despite its contract, the generation is recorded as `PROVIDER_ERROR` rather than left
   `PENDING`.
-- A generation is only readable through the vacancy it was started for, and that vacancy only by its own company:
-  starting and polling load the vacancy with the acting user's company id (`404` otherwise, also for a vacancy of
-  another company). The poll checks the vacancy with `existsByIdAndCompanyId` before it looks up the generation, so
-  a frequent poll does not load the whole vacancy. The background completion needs no company: it works on a
+- A generation is only readable through the vacancy it was started for, and that vacancy only by its own employer:
+  starting and polling load the vacancy with the acting user's employer id (`404` otherwise, also for a vacancy of
+  another employer). The poll checks the vacancy with `existsByIdAndEmployerId` before it looks up the generation, so
+  a frequent poll does not load the whole vacancy. The background completion needs no employer: it works on a
   generation id the start already checked.
 - One exception per response (`VacancyDescriptionGenerationRejectedException` → 422,
   `…UnavailableException` → 503, `…FailedException` → 500, `…NotFoundException` → 404).

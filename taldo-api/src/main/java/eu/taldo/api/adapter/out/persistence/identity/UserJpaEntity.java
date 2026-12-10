@@ -1,6 +1,7 @@
 package eu.taldo.api.adapter.out.persistence.identity;
 
 import eu.taldo.api.adapter.out.persistence.BaseJpaEntity;
+import eu.taldo.api.adapter.out.persistence.employer.EmployerJpaEntity;
 import eu.taldo.api.domain.identity.valueobject.JobRole;
 import eu.taldo.api.domain.identity.valueobject.Membership;
 import eu.taldo.api.domain.identity.valueobject.UserStatus;
@@ -23,9 +24,9 @@ import lombok.Setter;
 
 /**
  * JPA entity for users, in table {@code app_user} because {@code user} is a reserved word in
- * PostgreSQL. A company has many users: {@code company_id} is a foreign key to {@code company},
+ * PostgreSQL. An employer has many users: {@code employer_id} is a foreign key to {@code employer},
  * mapped as a lazy {@code @ManyToOne} so the database guards the relation. The domain still
- * references the company by id only, because company and user are separate aggregates.
+ * references the employer by id only, because employer and user are separate aggregates.
  *
  * <p>Keycloak accepts names in any script ({@code Łukasz}, {@code 李}). The database is UTF-8 (ADR
  * 0007), so a plain {@code varchar} stores them intact.
@@ -38,7 +39,7 @@ import lombok.Setter;
 @Entity
 @Table(
     name = "app_user",
-    indexes = {@Index(name = "ix_app_user_company_id", columnList = "company_id")})
+    indexes = {@Index(name = "ix_app_user_employer_id", columnList = "employer_id")})
 public class UserJpaEntity extends BaseJpaEntity {
   @Id private UUID id;
 
@@ -65,10 +66,10 @@ public class UserJpaEntity extends BaseJpaEntity {
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
   @JoinColumn(
-      name = "company_id",
+      name = "employer_id",
       nullable = false,
-      foreignKey = @ForeignKey(name = "fk_app_user_company"))
-  private CompanyJpaEntity company;
+      foreignKey = @ForeignKey(name = "fk_app_user_employer"))
+  private EmployerJpaEntity employer;
 
   @ProcessData
   @Column(nullable = false)

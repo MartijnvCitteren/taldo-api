@@ -1,28 +1,19 @@
 # Identity
 
-Accounts and companies. Keycloak owns accounts, credentials, e-mail verification and login (ADR 0006); Taldo keeps
-its own `company` and `app_user` and everything that decides access to company data.
+Accounts and users. Keycloak owns accounts, credentials, e-mail verification and login (ADR 0006); Taldo keeps
+its own `app_user` and everything that decides access to employer data. The employer a user belongs to is its own
+module: see [employer](employer.md).
 
 This page covers what is built today: onboarding a logged-in Keycloak account (`POST /onboarding`), the domain
 model, its persistence and the Keycloak adapter. The backend's own registration flow (ADR 0003) has been removed.
 Users read their profile with `GET /me` and change their names with `PATCH /me`. Every endpoint requires an access
-token, and company endpoints also an active Taldo user (see "REST adapter and security"). Owner approval does not
+token, and employer endpoints also an active Taldo user (see "REST adapter and security"). Owner approval does not
 exist yet.
 
 ## Domain model
 
-Two aggregates in `domain/identity`, linked by id only in the domain (a user holds `companyId`). In the database
-`app_user.company_id` is a foreign key to `company`: one company, many users.
-
-`Company`
-
-| Field | Notes |
-|-------|-------|
-| `id` | UUIDv7. |
-| `name` | Derived from the e-mail domain when the company is created: the registrable label, capitalised (`acme.nl` and `sales.acme.co.uk` → "Acme"; `co`, `com`, `org`, `net`, `ac`, `gov`, `edu` before the top-level domain are skipped). There is no endpoint to correct it yet. |
-| `emailDomain` | Lower case, unique. The key for "same company". |
-| `organizationId` | The company's Keycloak organization; `null` until onboarding has linked it (`isLinkedToOrganization`). |
-| `lastModifiedBy` | Required. The `app_user` id of whoever last created or changed the company: the user who created it, or the user whose onboarding linked the organization. |
+`User` in `domain/identity` references its [employer](employer.md) (`domain/employer`) by id only (`employerId`). In
+the database `app_user.employer_id` is a foreign key to `employer`: one employer, many users.
 
 `User`
 
@@ -33,20 +24,18 @@ Two aggregates in `domain/identity`, linked by id only in the domain (a user hol
 | `firstName`, `lastName` | A copy of the profile in Keycloak (ADR 0006, section 5), taken at onboarding and changed with `PATCH /me`, which changes Keycloak first. |
 | `email` | `EmailAddress`: lower case. |
 | `jobRole` | `RECRUITER`, `HIRING_MANAGER`, `HR`, `FOUNDER_OR_DIRECTOR`, `OTHER`. A profile field, not a right. |
-| `companyId` | The company of the e-mail domain. |
-| `membership` | `OWNER` for the first user of a company, `MEMBER` after that. Derived, never chosen. |
+| `employerId` | The employer of the e-mail domain. |
+| `membership` | `OWNER` for the first user of an employer, `MEMBER` after that. Derived, never chosen. |
 | `status` | `ACTIVE` (owner) or `PENDING_APPROVAL` (member). |
-| `organizationMember` | Whether Keycloak has made the user a member of the company's organization. Only an owner becomes one at onboarding. |
+| `organizationMember` | Whether Keycloak has made the user a member of the employer's organization. Only an owner becomes one at onboarding. |
 
 Rules the `User` aggregate owns:
 
-- `create` decides membership and status from whether the company already existed. It takes an id generated up
-  front (`User.newId()`), so a company created by the same user can record that user as `lastModifiedBy` before
+- `create` decides membership and status from whether the employer already existed. It takes an id generated up
+  front (`User.newId()`), so an employer created by the same user can record that user as `lastModifiedBy` before
   either is saved.
 - `needsOrganizationMembership` is true for an owner who is not an organization member yet;
   `markOrganizationMember` records that Keycloak added them.
-
-`Company.linkOrganization` stores the organization id and records who linked it.
 
 Input validation is not in the domain: the values come from an adapter that has validated them. `toString` of
 `EmailAddress` and `User` is redacted, so personal data does not reach the logs.
@@ -58,13 +47,13 @@ Names and e-mail address come from Keycloak, never from the request.
 
 `OnboardUserService`, idempotent (ADR 0006, section 7):
 
-1. Look up the user by the token's `sub`. If it exists and onboarding is complete (company linked, and an owner is an
+1. Look up the user by the token's `sub`. If it exists and onboarding is complete (employer linked, and an owner is an
    organization member) → `UserAlreadyOnboardedException`, `409`. Nothing changes.
 2. If there is no user: fetch the profile from Keycloak. An unverified address, or one on a public mail domain
    (`PublicEmailDomains`), → `OnboardingNotAllowedException`, `403`; nothing is saved. Otherwise, in one transaction
-   (`TransactionOperations`): find the company of the domain or create it, and save the user (`ACTIVE` owner or
+   (`TransactionOperations`): find the employer of the domain or create it, and save the user (`ACTIVE` owner or
    `PENDING_APPROVAL` member).
-3. If the company is not linked: `findOrCreateOrganization`, then save the link. This belongs to the company: a
+3. If the employer is not linked: `findOrCreateOrganization`, then save the link. This belongs to the employer: a
    colleague whose onboarding comes first links it for a founder whose onboarding stopped.
 4. If the user is an owner without membership: `addOrganizationMember`, then save `organizationMember`.
 5. Return the status, `200`.
@@ -75,22 +64,22 @@ failed: a retry after step 2 does not fetch the profile again. A `PENDING_APPROV
 organization; that is for owner approval.
 
 The public-domain check repeats what the realm already enforces (ADR 0006, section 3, layer 2), so one mistake in the
-realm configuration does not let such an address create or join a company.
+realm configuration does not let such an address create or join an employer.
 
 ## Profile — `GET /me`
 
 Requires an access token, nothing more: it answers before onboarding and while a user waits for approval, so the
 frontend can decide what to show next. `ProfileController` combines two use cases that each read Taldo's copy (ADR
-0006, section 5) and never call Keycloak: `GetProfileService` finds the `User`, `GetCompanyService` its company's
+0006, section 5) and never call Keycloak: `GetProfileService` finds the `User`, `GetEmployerService` its employer's
 name. The mapper maps the domain `User` directly; there is no separate profile read model.
 
 | Account | Response |
 |---------|----------|
 | No Taldo user for the token's `sub` | `200` with `status: ONBOARDING_REQUIRED`; every other field `null` |
-| `PENDING_APPROVAL` or `ACTIVE` user | `200` with that `status`, names, e-mail address, job role, membership and the company name |
+| `PENDING_APPROVAL` or `ACTIVE` user | `200` with that `status`, names, e-mail address, job role, membership and the employer name |
 
 `ProfileStatus` in the contract is a separate enum from onboarding's `AccountStatus`, so adding
-`ONBOARDING_REQUIRED` did not change the onboarding response. A user's company always exists (`app_user.company_id`
+`ONBOARDING_REQUIRED` did not change the onboarding response. A user's employer always exists (`app_user.employer_id`
 is a foreign key); a missing one is our bug and answers `500`.
 
 ## Change names — `PATCH /me`
@@ -107,7 +96,7 @@ whitelist (the same rules as the realm's user profile). An omitted or `null` nam
 4. Change the copy (`User.changeName`) and save it.
 
 If saving the copy fails after Keycloak changed, the two differ until the user repeats the request; sending both
-names every time brings them back in line. The e-mail address cannot change: it decides the company.
+names every time brings them back in line. The e-mail address cannot change: it decides the employer.
 
 ## Block list
 
@@ -128,7 +117,7 @@ file differ. Onboarding checks it again through the `PublicEmailDomains` port, i
   `IdentityProviderUnavailableException` to `503`, as problem details with fixed texts. Requests are not logged.
 - What the responses reveal: onboarding and `PATCH /me` only act on the account in the token (`sub`), never on one
   named in the request, so `403`, `404` and `409` say something about the caller's own account and nothing about
-  other accounts. `ACTIVE` versus `PENDING_APPROVAL` does tell whether the e-mail domain already has a company, but
+  other accounts. `ACTIVE` versus `PENDING_APPROVAL` does tell whether the e-mail domain already has an employer, but
   only to an account with a verified address at that domain.
 - The backend is an OAuth2 resource server (`spring-boot-starter-security-oauth2-resource-server`, `issuer-uri` and
   `audiences`). It checks signature, issuer, expiry and audience with Keycloak's public keys, fetched on the first
@@ -137,14 +126,14 @@ file differ. Onboarding checks it again through the `PublicEmailDomains` port, i
   `WWW-Authenticate: Bearer`, an expired, forged, malformed or wrong-audience token `401` with `Bearer
   error="invalid_token"`; both with a problem body of fixed texts. Spring's default `error_description` (why the
   token was rejected) and `resource_metadata` link are left out (`GlobalExceptionHandler`).
-- **Company access** (ADR 0006, revision 2026-11-21, points 1 and 5): `AccountAuthenticationConverter` resolves the
-  token's `sub` to the acting user (`FindActingUserService`: user id and company id) when the user may access company
-  data (`User.mayAccessCompanyData`: status `ACTIVE`), and grants `COMPANY_ACCESS`. An account without a Taldo user or
+- **Employer access** (ADR 0006, revision 2026-11-21, points 1 and 5): `AccountAuthenticationConverter` resolves the
+  token's `sub` to the acting user (`FindActingUserService`: user id and employer id) when the user may access employer
+  data (`User.mayAccessEmployerData`: status `ACTIVE`), and grants `EMPLOYER_ACCESS`. An account without a Taldo user or
   with a `PENDING_APPROVAL` user is authenticated without it and gets `403` (`GlobalExceptionHandler`) on every
-  company endpoint. Because the lookup runs per request, approving or blocking a user takes effect on their next
+  employer endpoint. Because the lookup runs per request, approving or blocking a user takes effect on their next
   request. A token without `sub` is `401`.
 - Authentication failures are logged with method and path, never the token, other headers, the query string or the
-  client's address: no token at `info`, a rejected token at `warn` with the reason, a refused company access at
+  client's address: no token at `info`, a rejected token at `warn` with the reason, a refused employer access at
   `info`, anything unexpected at `error` with its stack trace. When Keycloak is unreachable while the keys are fetched, Spring Security rethrows the failure:
   Tomcat logs it at `error` with the cause (e.g. `503` on `.../certs`) and the client gets a bare `500`.
 
@@ -173,7 +162,7 @@ in RESTEasy and Jackson 2, which the Enforcer bans.
 | Operation | Keycloak call | Notes |
 |-----------|---------------|-------|
 | `getProfile(subject)` | `GET /users/{subject}` | Names, lower-cased e-mail address and whether Keycloak verified it. |
-| `findOrCreateOrganization(domain, companyId)` | `POST /organizations`; on `409` `GET /organizations?search={domain}&exact=true` | Name and only domain = the e-mail domain, alias = the company id (ADR 0006, section 4). A `409` means an earlier attempt created it; the one with exactly that domain is returned. |
+| `findOrCreateOrganization(domain, employerId)` | `POST /organizations`; on `409` `GET /organizations?search={domain}&exact=true` | Name and only domain = the e-mail domain, alias = the employer id (ADR 0006, section 4). A `409` means an earlier attempt created it; the one with exactly that domain is returned. |
 | `changeName(subject, firstName, lastName)` | `PUT /users/{subject}` with only the two names | Keycloak 26.8 keeps every field the body leaves out; the realm validates the names again. |
 | `addOrganizationMember(organizationId, subject)` | `POST /organizations/{id}/members` with the subject as body | `409` (already a member) counts as success. Adds the account as an unmanaged member. |
 
@@ -196,15 +185,12 @@ in RESTEasy and Jackson 2, which the Enforcer bans.
 
 | Table | Entity | Notes |
 |-------|--------|-------|
-| `company` | `CompanyJpaEntity` | `email_domain` unique. `last_modified_by` not null. `keycloak_organization_id` nullable and **not** unique: Keycloak keeps the ids unique. All fields `@ProcessData`. |
-| `app_user` | `UserJpaEntity` | `user` is reserved in PostgreSQL. `email` and `keycloak_subject` unique. `first_name` and `last_name` hold any script (Keycloak accepts them all): the database is UTF-8 (ADR 0007). `company_id` is a foreign key to `company` (`fk_app_user_company`), mapped as a lazy `@ManyToOne`; the adapter sets it with `getReferenceById`, without a query. Index on `company_id`. |
+| `app_user` | `UserJpaEntity` | `user` is reserved in PostgreSQL. `email` and `keycloak_subject` unique. `first_name` and `last_name` hold any script (Keycloak accepts them all): the database is UTF-8 (ADR 0007). `employer_id` is a foreign key to `employer` (`fk_app_user_employer`), mapped as a lazy `@ManyToOne`; the adapter sets it with `getReferenceById`, without a query. Index on `employer_id`. |
 
 - GDPR: `first_name`, `last_name` and `email` are `@PersonalData`. `job_role`, `membership`, `status`,
   `organization_member`, `last_modified_by` and the Keycloak ids are `@ProcessData`, following the ADR 0003 table and
-  ADR 0006 section 5: the ids are random and identify nobody without Keycloak. `company_id` is an association and the company
-  classifies its own columns.
-- `company.last_modified_by` holds the user id without a foreign key, so deleting a user never fails on, or rewrites,
-  the audit trail of a company (ADR 0003, "Revisions").
+  ADR 0006 section 5: the ids are random and identify nobody without Keycloak. `employer_id` is an association and
+  the employer classifies its own columns.
 - The removed `user_credentials` table and `verification_token_*` columns are not dropped by `ddl-auto: update`, and
   existing name columns stay `varchar`. A local database needs a reset.
 
@@ -212,26 +198,28 @@ in RESTEasy and Jackson 2, which the Enforcer bans.
 
 `taldo-contracts/.../IdentityApi.yml`, generated by a second `openapi-generator-maven-plugin` execution into
 `eu.taldo.api.identity.adapter.in.rest` (`OnboardingApi`) and `eu.taldo.api.identity.adapter.in.web.contract`.
-`bearerAuth` is the default security of the contract.
+`bearerAuth` is the default security of the contract. `GET /me` still names the employer's name `companyName`: the
+contract field kept its name when the code was renamed to employer, so the frontend does not break.
 
-The execution differs from the vacancy one in two ways:
+The execution differs from the vacancy one in two ways (the employer execution does the same, see
+[employer](employer.md#contract)):
 
 - **`schemaMappings` reuses the generated vacancy `ProblemDetails`.** The schema is identical, and
   `GlobalExceptionHandler` already answers every controller with that class. A second copy would also need its own
   SpotBugs exclusion, because the generated `List` accessors are flagged.
-- **`generateSupportingFiles` is off.** Both executions write to the same output directory, so the identity run would
+- **`generateSupportingFiles` is off.** All executions write to the same output directory, so this run would
   overwrite the vacancy run's `ApiUtil` and `EnumConverterConfiguration`. Because of this the generated identity
   packages have no `package-info.java` with `@NullMarked`. A generated `ProblemDetailsErrorsInner` is left over and
   unused.
 
 ## Known gaps
 
-- Two simultaneous first users of the same new domain hit the unique constraint on `email_domain`; the second one
-  gets a `500` (ADR 0006, section 7). A retry then joins the company as member.
+- Two simultaneous first users of the same new domain hit the unique constraint on `employer.email_domain`; the
+  second one gets a `500` (ADR 0006, section 7). A retry then joins the employer as member.
 - When Keycloak is unreachable on the first request with a token, the resource server cannot fetch the issuer's
   configuration and answers `500` with Spring's default error body instead of a `503` problem. Once the keys are
   cached, a Keycloak outage only affects calls to the Admin API.
 - An account that is deleted and created again in Keycloak with the same address gets a new `sub`; onboarding then
   hits the unique `email` and answers `500`.
-- There is no optimistic locking (`@Version`) on `company` or `app_user`.
+- There is no optimistic locking (`@Version`) on `app_user`.
 - `PENDING_APPROVAL` users stay that way: owner approval does not exist yet.

@@ -40,7 +40,7 @@ public class Constants {
           + " try again later.";
   public static final String ONBOARDING_NOT_ALLOWED_TITLE = "Onboarding not allowed";
   public static final String ONBOARDING_NOT_ALLOWED_DETAIL =
-      "Only a verified work e-mail address can create or join a company in Taldo.";
+      "Only a verified work e-mail address can create or join an employer in Taldo.";
   public static final String ALREADY_ONBOARDED_TITLE = "Already onboarded";
   public static final String ALREADY_ONBOARDED_DETAIL = "This account has already been onboarded.";
   public static final String NOT_ONBOARDED_TITLE = "Not onboarded";
@@ -53,10 +53,10 @@ public class Constants {
   public static final String REJECTED_TOKEN_CHALLENGE = "Bearer error=\"invalid_token\"";
   public static final String UNAUTHORIZED_TITLE = "Unauthorized";
   public static final String UNAUTHORIZED_DETAIL = "No valid access token. Log in again.";
-  public static final String COMPANY_ACCESS_DENIED_TITLE = "No access to company data";
-  public static final String COMPANY_ACCESS_DENIED_DETAIL =
-      "This account has no access to company data yet. Complete the onboarding, or wait until the"
-          + " owner of your company approves you.";
+  public static final String EMPLOYER_ACCESS_DENIED_TITLE = "No access to employer data";
+  public static final String EMPLOYER_ACCESS_DENIED_DETAIL =
+      "This account has no access to employer data yet. Complete the onboarding, or wait until the"
+          + " owner of your employer approves you.";
   public static final String INTERNAL_SERVER_ERROR_TITLE = "Internal server error";
   public static final String INTERNAL_SERVER_ERROR_DETAIL =
       "An unexpected error occurred while processing the request";

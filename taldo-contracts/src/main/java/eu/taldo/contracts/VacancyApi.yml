@@ -385,7 +385,7 @@ components:
       scheme: bearer
       bearerFormat: JWT
       description: >
-        An access token from the identity provider (Keycloak realm `taldo`). The company whose data a request
+        An access token from the identity provider (Keycloak realm `taldo`). The employer whose data a request
         reaches is derived from the token's user, never from the request or response body.
 
   parameters:
@@ -531,8 +531,8 @@ components:
             $ref: '#/components/schemas/ProblemDetails'
     Forbidden:
       description: >
-        The account has no access to company data yet: it has not been onboarded (`POST /onboarding`), or its user
-        waits for the owner of the company to approve them. `GET /me` tells which.
+        The account has no access to employer data yet: it has not been onboarded (`POST /onboarding`), or its user
+        waits for the owner of the employer to approve them. `GET /me` tells which.
       content:
         application/problem+json:
           schema:

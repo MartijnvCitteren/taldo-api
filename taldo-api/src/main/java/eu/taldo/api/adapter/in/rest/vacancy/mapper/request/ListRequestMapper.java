@@ -30,7 +30,7 @@ import org.mapstruct.ValueMapping;
     unexpectedValueMappingException = InvalidVacancyListRequestException.class)
 public interface ListRequestMapper {
 
-  @Mapping(target = "companyId", source = "actingUser.companyId")
+  @Mapping(target = "employerId", source = "actingUser.employerId")
   @Mapping(target = "userId", source = "actingUser.userId")
   @Mapping(target = "offset", source = "cursor", qualifiedByName = "toOffset")
   ListVacanciesCommand toCommand(

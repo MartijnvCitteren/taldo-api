@@ -1,6 +1,6 @@
 package eu.taldo.api.application.service.vacancy;
 
-import static eu.taldo.api.testSupport.VacancyFactory.COMPANY_ID;
+import static eu.taldo.api.testSupport.VacancyFactory.EMPLOYER_ID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -37,11 +37,11 @@ class SetManualVacancyDescriptionServiceTest {
           + " source manual and saved")
   void givenExistingVacancyWhenSetManualDescriptionThenDescriptionReplacedAndSaved() {
     var vacancy = VacancyFactory.getFilledCoreVacancy().build();
-    when(vacancyRepository.findByIdAndCompanyId(vacancy.getId(), COMPANY_ID))
+    when(vacancyRepository.findByIdAndEmployerId(vacancy.getId(), EMPLOYER_ID))
         .thenReturn(Optional.of(vacancy));
     var command =
         SetManualVacancyDescriptionCommand.builder()
-            .companyId(COMPANY_ID)
+            .employerId(EMPLOYER_ID)
             .vacancyId(vacancy.getId())
             .summary("Summary")
             .jobDescription("Job description")
@@ -66,11 +66,11 @@ class SetManualVacancyDescriptionServiceTest {
   @DisplayName("given an unknown vacancy id, when setManualDescription then throws and never saves")
   void givenUnknownVacancyIdWhenSetManualDescriptionThenThrowsAndNeverSaves() {
     var vacancyId = UUID.randomUUID();
-    when(vacancyRepository.findByIdAndCompanyId(vacancyId, COMPANY_ID))
+    when(vacancyRepository.findByIdAndEmployerId(vacancyId, EMPLOYER_ID))
         .thenReturn(Optional.empty());
     var command =
         SetManualVacancyDescriptionCommand.builder()
-            .companyId(COMPANY_ID)
+            .employerId(EMPLOYER_ID)
             .vacancyId(vacancyId)
             .build();
 
@@ -85,11 +85,11 @@ class SetManualVacancyDescriptionServiceTest {
           + " propagates unmodified")
   void givenRepositorySaveFailsWhenSetManualDescriptionThenExceptionPropagates() {
     var vacancy = VacancyFactory.getFilledCoreVacancy().build();
-    when(vacancyRepository.findByIdAndCompanyId(vacancy.getId(), COMPANY_ID))
+    when(vacancyRepository.findByIdAndEmployerId(vacancy.getId(), EMPLOYER_ID))
         .thenReturn(Optional.of(vacancy));
     var command =
         SetManualVacancyDescriptionCommand.builder()
-            .companyId(COMPANY_ID)
+            .employerId(EMPLOYER_ID)
             .vacancyId(vacancy.getId())
             .build();
     var failure = new RuntimeException("database is down");

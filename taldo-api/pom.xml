@@ -21,6 +21,8 @@
     </vacancy-api.spec>
     <identity-api.spec>${project.basedir}/../taldo-contracts/src/main/java/eu/taldo/contracts/IdentityApi.yml
     </identity-api.spec>
+    <employer-api.spec>${project.basedir}/../taldo-contracts/src/main/java/eu/taldo/contracts/EmployerApi.yml
+    </employer-api.spec>
   </properties>
 
   <dependencies>
@@ -239,6 +241,37 @@
               <generateApis>true</generateApis>
               <!-- Off: the supporting files (ApiUtil, EnumConverterConfiguration, ...) share their path with the
                    vacancy execution's and would overwrite them. -->
+              <generateSupportingFiles>false</generateSupportingFiles>
+              <generateApiTests>false</generateApiTests>
+              <generateModelTests>false</generateModelTests>
+              <generateApiDocumentation>false</generateApiDocumentation>
+              <generateModelDocumentation>false</generateModelDocumentation>
+              <configOptions>
+                <useSpringBoot3>true</useSpringBoot3>
+                <useJspecify>true</useJspecify>
+                <useJakartaEe>true</useJakartaEe>
+                <dateLibrary>java8</dateLibrary>
+                <openApiNullable>false</openApiNullable>
+                <interfaceOnly>true</interfaceOnly>
+                <skipDefaultInterface>true</skipDefaultInterface>
+              </configOptions>
+            </configuration>
+          </execution>
+          <execution>
+            <id>generate-employer-api</id>
+            <goals>
+              <goal>generate</goal>
+            </goals>
+            <configuration>
+              <inputSpec>${employer-api.spec}</inputSpec>
+              <generatorName>spring</generatorName>
+              <output>${project.build.directory}/generated-sources/openapi</output>
+              <modelPackage>eu.taldo.api.employer.adapter.in.web.contract</modelPackage>
+              <apiPackage>eu.taldo.api.employer.adapter.in.rest</apiPackage>
+              <!-- Same reasons as generate-identity-api: reuse the vacancy problem model, and keep the vacancy
+                   execution's supporting files. -->
+              <schemaMappings>ProblemDetails=eu.taldo.api.vacancy.adapter.in.web.contract.ProblemDetails</schemaMappings>
+              <generateApis>true</generateApis>
               <generateSupportingFiles>false</generateSupportingFiles>
               <generateApiTests>false</generateApiTests>
               <generateModelTests>false</generateModelTests>

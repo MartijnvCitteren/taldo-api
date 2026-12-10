@@ -18,7 +18,7 @@ import org.jspecify.annotations.Nullable;
  */
 @Builder
 public record UpdateVacancyCommand(
-    UUID companyId,
+    UUID employerId,
     UUID vacancyId,
     @Nullable String jobTitle,
     @Nullable Language language,
@@ -33,6 +33,6 @@ public record UpdateVacancyCommand(
   /** Redacted to the ids: the contact person is personal data and the description is long. */
   @Override
   public String toString() {
-    return "UpdateVacancyCommand[companyId=" + companyId + ", vacancyId=" + vacancyId + "]";
+    return "UpdateVacancyCommand[employerId=" + employerId + ", vacancyId=" + vacancyId + "]";
   }
 }

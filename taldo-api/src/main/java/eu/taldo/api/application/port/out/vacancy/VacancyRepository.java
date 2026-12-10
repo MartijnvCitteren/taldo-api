@@ -18,18 +18,18 @@ public interface VacancyRepository {
   void save(Vacancy vacancy);
 
   /**
-   * Finds a vacancy of a company. A vacancy of another company is not found, the same as one that
-   * does not exist, so its existence is never revealed (ADR 0006, revision 2026-11-21, point 4).
-   * There is deliberately no finder by id alone.
+   * Finds a vacancy of an employer. A vacancy of another employer is not found, the same as one
+   * that does not exist, so its existence is never revealed (ADR 0006, revision 2026-11-21, point
+   * 4). There is deliberately no finder by id alone.
    */
-  Optional<Vacancy> findByIdAndCompanyId(UUID id, UUID companyId);
+  Optional<Vacancy> findByIdAndEmployerId(UUID id, UUID employerId);
 
-  /** Whether a vacancy exists for the company; cheaper than loading it for a frequent check. */
-  boolean existsByIdAndCompanyId(UUID id, UUID companyId);
+  /** Whether a vacancy exists for the employer; cheaper than loading it for a frequent check. */
+  boolean existsByIdAndEmployerId(UUID id, UUID employerId);
 
   /**
-   * Finds one page of the command's company's vacancies that match its filters, in its order. Like
-   * {@link #findByIdAndCompanyId}, it never reaches another company's vacancies.
+   * Finds one page of the command's employer's vacancies that match its filters, in its order. Like
+   * {@link #findByIdAndEmployerId}, it never reaches another employer's vacancies.
    */
   VacancyPage findPage(ListVacanciesCommand command);
 }

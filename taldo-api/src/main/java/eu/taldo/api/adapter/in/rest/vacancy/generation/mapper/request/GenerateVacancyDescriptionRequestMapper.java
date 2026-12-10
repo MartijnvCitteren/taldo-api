@@ -13,8 +13,8 @@ import org.mapstruct.ReportingPolicy;
     unmappedTargetPolicy = ReportingPolicy.WARN)
 public interface GenerateVacancyDescriptionRequestMapper {
 
-  @Mapping(target = "companyId", source = "companyId")
+  @Mapping(target = "employerId", source = "employerId")
   @Mapping(target = "vacancyId", source = "id")
   StartVacancyDescriptionGenerationCommand toCommand(
-      UUID companyId, UUID id, GenerateVacancyDescriptionRequest request);
+      UUID employerId, UUID id, GenerateVacancyDescriptionRequest request);
 }

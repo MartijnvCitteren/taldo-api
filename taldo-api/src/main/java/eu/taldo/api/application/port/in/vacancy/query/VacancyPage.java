@@ -8,7 +8,7 @@ import org.jspecify.annotations.Nullable;
  * One page of a vacancy listing.
  *
  * @param vacancies the vacancies on this page, in the requested order
- * @param totalVacancies every vacancy of the company, filters ignored
+ * @param totalVacancies every vacancy of the employer, filters ignored
  * @param vacanciesMatchingCriteria the vacancies that match the filters, on all pages together
  * @param nextOffset where the next page starts, or {@code null} when this is the last page
  */

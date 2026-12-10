@@ -279,8 +279,8 @@ class VacancyUpdateIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @DisplayName(
-      "given a vacancy of another company, when updated then 404 and the vacancy stays as it was")
-  void givenVacancyOfAnotherCompanyWhenUpdatedThen404AndVacancyStaysAsItWas() {
+      "given a vacancy of another employer, when updated then 404 and the vacancy stays as it was")
+  void givenVacancyOfAnotherEmployerWhenUpdatedThen404AndVacancyStaysAsItWas() {
     asInitechOwner()
         .contentType(ContentType.JSON)
         .body("{\"jobTitle\": \"Chef\"}")

@@ -10,7 +10,7 @@ import org.springframework.stereotype.Repository;
 public interface VacancyJpaRepository
     extends JpaRepository<VacancyJpaEntity, UUID>, JpaSpecificationExecutor<VacancyJpaEntity> {
 
-  Optional<VacancyJpaEntity> findByIdAndCompanyId(UUID id, UUID companyId);
+  Optional<VacancyJpaEntity> findByIdAndEmployerId(UUID id, UUID employerId);
 
-  boolean existsByIdAndCompanyId(UUID id, UUID companyId);
+  boolean existsByIdAndEmployerId(UUID id, UUID employerId);
 }

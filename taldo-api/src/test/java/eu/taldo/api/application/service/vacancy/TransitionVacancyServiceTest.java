@@ -1,6 +1,6 @@
 package eu.taldo.api.application.service.vacancy;
 
-import static eu.taldo.api.testSupport.VacancyFactory.COMPANY_ID;
+import static eu.taldo.api.testSupport.VacancyFactory.EMPLOYER_ID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -31,13 +31,13 @@ class TransitionVacancyServiceTest {
   @InjectMocks private TransitionVacancyService service;
 
   @Test
-  @DisplayName("given a draft of the company, when published then it is saved as published")
-  void givenDraftOfCompanyWhenPublishedThenSavedAsPublished() {
+  @DisplayName("given a draft of the employer, when published then it is saved as published")
+  void givenDraftOfEmployerWhenPublishedThenSavedAsPublished() {
     var vacancy = VacancyFactory.getFilledCoreVacancy().build();
-    when(vacancyRepository.findByIdAndCompanyId(vacancy.getId(), COMPANY_ID))
+    when(vacancyRepository.findByIdAndEmployerId(vacancy.getId(), EMPLOYER_ID))
         .thenReturn(Optional.of(vacancy));
 
-    var result = service.transitionVacancy(COMPANY_ID, vacancy.getId(), VacancyTransition.PUBLISH);
+    var result = service.transitionVacancy(EMPLOYER_ID, vacancy.getId(), VacancyTransition.PUBLISH);
 
     assertEquals(VacancyStatus.PUBLISHED, result.getStatus());
     verify(vacancyRepository).save(vacancy);
@@ -48,24 +48,24 @@ class TransitionVacancyServiceTest {
   void givenIllegalTransitionWhenTransitionedThenThrowsAndNothingSaved() {
     var vacancy = VacancyFactory.getFilledCoreVacancy().build();
     var vacancyId = vacancy.getId();
-    when(vacancyRepository.findByIdAndCompanyId(vacancyId, COMPANY_ID))
+    when(vacancyRepository.findByIdAndEmployerId(vacancyId, EMPLOYER_ID))
         .thenReturn(Optional.of(vacancy));
 
     assertThrows(
         IllegalVacancyTransitionException.class,
-        () -> service.transitionVacancy(COMPANY_ID, vacancyId, VacancyTransition.FILL));
+        () -> service.transitionVacancy(EMPLOYER_ID, vacancyId, VacancyTransition.FILL));
     verify(vacancyRepository, never()).save(any());
   }
 
   @Test
-  @DisplayName("given no vacancy of the company, when transitioned then throws not found")
-  void givenNoVacancyOfCompanyWhenTransitionedThenThrowsNotFound() {
+  @DisplayName("given no vacancy of the employer, when transitioned then throws not found")
+  void givenNoVacancyOfEmployerWhenTransitionedThenThrowsNotFound() {
     var vacancyId = UUID.randomUUID();
-    when(vacancyRepository.findByIdAndCompanyId(vacancyId, COMPANY_ID))
+    when(vacancyRepository.findByIdAndEmployerId(vacancyId, EMPLOYER_ID))
         .thenReturn(Optional.empty());
 
     assertThrows(
         VacancyNotFoundException.class,
-        () -> service.transitionVacancy(COMPANY_ID, vacancyId, VacancyTransition.PUBLISH));
+        () -> service.transitionVacancy(EMPLOYER_ID, vacancyId, VacancyTransition.PUBLISH));
   }
 }

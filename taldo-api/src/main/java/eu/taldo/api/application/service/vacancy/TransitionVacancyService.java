@@ -11,7 +11,7 @@ import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Applies a status transition to a vacancy, only through its own company. */
+/** Applies a status transition to a vacancy, only through its own employer. */
 @Service
 @Log4j2
 @RequiredArgsConstructor
@@ -20,10 +20,10 @@ public class TransitionVacancyService implements TransitionVacancyUseCase {
 
   @Override
   @Transactional
-  public Vacancy transitionVacancy(UUID companyId, UUID vacancyId, VacancyTransition transition) {
+  public Vacancy transitionVacancy(UUID employerId, UUID vacancyId, VacancyTransition transition) {
     var vacancy =
         vacancyRepository
-            .findByIdAndCompanyId(vacancyId, companyId)
+            .findByIdAndEmployerId(vacancyId, employerId)
             .orElseThrow(() -> new VacancyNotFoundException(vacancyId));
 
     vacancy.apply(transition);

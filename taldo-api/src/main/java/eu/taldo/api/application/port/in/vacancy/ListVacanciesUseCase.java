@@ -12,7 +12,7 @@ import eu.taldo.api.application.port.in.vacancy.query.VacancyPage;
 public interface ListVacanciesUseCase {
 
   /**
-   * Returns one page of the company's vacancies that match every filter set in the command, in the
+   * Returns one page of the employer's vacancies that match every filter set in the command, in the
    * requested order.
    *
    * <p>A filter that is {@code null} is not applied. Days open are derived from the publication

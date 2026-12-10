@@ -53,13 +53,13 @@ class CreateVacancyServiceTest {
 
   @Test
   @DisplayName(
-      "given a command for a company, when create core vacancy then the vacancy belongs to that"
-          + " company")
-  void givenCommandForCompanyWhenCreateCoreVacancyThenVacancyBelongsToThatCompany() {
+      "given a command for an employer, when create core vacancy then the vacancy belongs to that"
+          + " employer")
+  void givenCommandForEmployerWhenCreateCoreVacancyThenVacancyBelongsToThatEmployer() {
     CreateCoreVacancyCommand command = getFilledCreateCoreVacancyCommand().build();
 
     Vacancy vacancy = createVacancyService.createCoreVacancy(command);
 
-    assertEquals(command.companyId(), vacancy.getCompanyId());
+    assertEquals(command.employerId(), vacancy.getEmployerId());
   }
 }

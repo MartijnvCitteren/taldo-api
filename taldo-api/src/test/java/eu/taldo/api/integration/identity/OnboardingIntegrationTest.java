@@ -50,7 +50,7 @@ import org.springframework.test.context.jdbc.Sql;
  * Onboarding after the first login ({@code POST /onboarding}), only through the API. Keycloak is
  * the only thing replaced (WireMock): the tests sign access tokens with the stub realm's key, and
  * what Keycloak's Admin API receives is the observable effect of an onboarding. The seed holds the
- * onboarded company {@code acme.nl} and its founder.
+ * onboarded employer {@code acme.nl} and its founder.
  */
 @Sql("/sql/identity-acme.sql")
 class OnboardingIntegrationTest extends BaseIntegrationTest {
@@ -93,9 +93,9 @@ class OnboardingIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @DisplayName(
-      "given a domain whose company exists, when onboarding then 200 pending approval and the"
+      "given a domain whose employer exists, when onboarding then 200 pending approval and the"
           + " account does not join the organization")
-  void givenDomainWhoseCompanyExistsWhenOnboardingThen200PendingApprovalWithoutMembership() {
+  void givenDomainWhoseEmployerExistsWhenOnboardingThen200PendingApprovalWithoutMembership() {
     stubProfile("colleague@acme.nl", true);
 
     var response = onboard(withToken(accessToken(NEW_SUBJECT)), HttpStatus.OK);

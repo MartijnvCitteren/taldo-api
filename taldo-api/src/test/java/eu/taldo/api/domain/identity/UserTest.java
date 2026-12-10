@@ -16,40 +16,40 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class UserTest {
-  private static final UUID COMPANY_ID = UUID.randomUUID();
+  private static final UUID EMPLOYER_ID = UUID.randomUUID();
 
   @Test
-  @DisplayName("given a new company, when a user is created then they become its active owner")
-  void givenNewCompanyWhenUserIsCreatedThenTheyBecomeItsActiveOwner() {
-    var user = IdentityFactory.owner(COMPANY_ID);
+  @DisplayName("given a new employer, when a user is created then they become its active owner")
+  void givenNewEmployerWhenUserIsCreatedThenTheyBecomeItsActiveOwner() {
+    var user = IdentityFactory.owner(EMPLOYER_ID);
 
     assertEquals(Membership.OWNER, user.getMembership());
     assertEquals(UserStatus.ACTIVE, user.getStatus());
-    assertEquals(COMPANY_ID, user.getCompanyId());
+    assertEquals(EMPLOYER_ID, user.getEmployerId());
   }
 
   @Test
-  @DisplayName("given an active owner, when asked for company access then granted")
-  void givenActiveOwnerWhenAskedForCompanyAccessThenGranted() {
-    var user = IdentityFactory.owner(COMPANY_ID);
+  @DisplayName("given an active owner, when asked for employer access then granted")
+  void givenActiveOwnerWhenAskedForEmployerAccessThenGranted() {
+    var user = IdentityFactory.owner(EMPLOYER_ID);
 
-    assertTrue(user.mayAccessCompanyData());
+    assertTrue(user.mayAccessEmployerData());
   }
 
   @Test
-  @DisplayName("given a member pending approval, when asked for company access then refused")
-  void givenMemberPendingApprovalWhenAskedForCompanyAccessThenRefused() {
-    var user = IdentityFactory.member(COMPANY_ID);
+  @DisplayName("given a member pending approval, when asked for employer access then refused")
+  void givenMemberPendingApprovalWhenAskedForEmployerAccessThenRefused() {
+    var user = IdentityFactory.member(EMPLOYER_ID);
 
-    assertFalse(user.mayAccessCompanyData());
+    assertFalse(user.mayAccessEmployerData());
   }
 
   @Test
   @DisplayName(
-      "given an existing company, when a user is created then they become a member pending"
+      "given an existing employer, when a user is created then they become a member pending"
           + " approval")
-  void givenExistingCompanyWhenUserIsCreatedThenTheyBecomeMemberPendingApproval() {
-    var user = IdentityFactory.member(COMPANY_ID);
+  void givenExistingEmployerWhenUserIsCreatedThenTheyBecomeMemberPendingApproval() {
+    var user = IdentityFactory.member(EMPLOYER_ID);
 
     assertEquals(Membership.MEMBER, user.getMembership());
     assertEquals(UserStatus.PENDING_APPROVAL, user.getStatus());
@@ -69,7 +69,7 @@ class UserTest {
             IdentityFactory.LAST_NAME,
             email,
             IdentityFactory.JOB_ROLE,
-            COMPANY_ID,
+            EMPLOYER_ID,
             false,
             NOW);
 
@@ -80,7 +80,7 @@ class UserTest {
   @DisplayName(
       "given a new owner, when marked as organization member then no membership is needed anymore")
   void givenNewOwnerWhenMarkedAsOrganizationMemberThenNoMembershipIsNeededAnymore() {
-    var owner = IdentityFactory.owner(COMPANY_ID);
+    var owner = IdentityFactory.owner(EMPLOYER_ID);
 
     owner.markOrganizationMember(NOW.plusMinutes(1));
 
@@ -92,7 +92,7 @@ class UserTest {
   @Test
   @DisplayName("given a user, when the name is changed then both names and the change time are set")
   void givenUserWhenNameIsChangedThenBothNamesAndChangeTimeAreSet() {
-    var user = IdentityFactory.owner(COMPANY_ID);
+    var user = IdentityFactory.owner(EMPLOYER_ID);
 
     user.changeName("José", "'t Hooft", NOW.plusDays(1));
 
@@ -104,18 +104,18 @@ class UserTest {
   @Test
   @DisplayName("given a new owner, when asked then they still need the organization membership")
   void givenNewOwnerWhenAskedThenTheyStillNeedTheOrganizationMembership() {
-    assertTrue(IdentityFactory.owner(COMPANY_ID).needsOrganizationMembership());
+    assertTrue(IdentityFactory.owner(EMPLOYER_ID).needsOrganizationMembership());
   }
 
   @Test
   @DisplayName("given a new member, when asked then they need no organization membership yet")
   void givenNewMemberWhenAskedThenTheyNeedNoOrganizationMembershipYet() {
-    assertFalse(IdentityFactory.member(COMPANY_ID).needsOrganizationMembership());
+    assertFalse(IdentityFactory.member(EMPLOYER_ID).needsOrganizationMembership());
   }
 
   @Test
-  @DisplayName("given a builder without a company id, when built then throws naming the field")
-  void givenBuilderWithoutCompanyIdWhenBuiltThenThrowsNamingTheField() {
+  @DisplayName("given a builder without an employer id, when built then throws naming the field")
+  void givenBuilderWithoutEmployerIdWhenBuiltThenThrowsNamingTheField() {
     var builder =
         User.builder()
             .subject(IdentityFactory.SUBJECT)
@@ -126,13 +126,13 @@ class UserTest {
 
     var exception = assertThrows(NullPointerException.class, builder::build);
 
-    assertEquals("companyId is required", exception.getMessage());
+    assertEquals("employerId is required", exception.getMessage());
   }
 
   @Test
   @DisplayName("given a user, when toString then no personal data is in the output")
   void givenUserWhenToStringThenNoPersonalDataIsInTheOutput() {
-    var output = IdentityFactory.owner(COMPANY_ID).toString();
+    var output = IdentityFactory.owner(EMPLOYER_ID).toString();
 
     assertFalse(output.contains(IdentityFactory.FIRST_NAME));
     assertFalse(output.contains(IdentityFactory.EMAIL_DOMAIN));
@@ -141,10 +141,10 @@ class UserTest {
   @Test
   @DisplayName("given two users, when compared then equality follows the id")
   void givenTwoUsersWhenComparedThenEqualityFollowsTheId() {
-    var user = IdentityFactory.owner(COMPANY_ID);
+    var user = IdentityFactory.owner(EMPLOYER_ID);
 
     assertEquals(user, user);
     assertEquals(user.getId().hashCode(), user.hashCode());
-    assertNotEquals(user, IdentityFactory.owner(COMPANY_ID));
+    assertNotEquals(user, IdentityFactory.owner(EMPLOYER_ID));
   }
 }

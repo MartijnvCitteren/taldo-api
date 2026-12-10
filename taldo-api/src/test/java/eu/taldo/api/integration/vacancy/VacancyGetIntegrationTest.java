@@ -29,8 +29,8 @@ class VacancyGetIntegrationTest extends BaseIntegrationTest {
   private static final String PROBLEM_JSON = "application/problem+json";
 
   @Test
-  @DisplayName("given a vacancy of the user's company, when fetched then 200 with the vacancy")
-  void givenVacancyOfUsersCompanyWhenFetchedThen200WithVacancy() {
+  @DisplayName("given a vacancy of the user's employer, when fetched then 200 with the vacancy")
+  void givenVacancyOfUsersEmployerWhenFetchedThen200WithVacancy() {
     var response =
         asAcmeOwner()
             .when()
@@ -66,8 +66,8 @@ class VacancyGetIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @DisplayName(
-      "given a vacancy of another company, when fetched then 404, the same as an unknown id")
-  void givenVacancyOfAnotherCompanyWhenFetchedThen404() {
+      "given a vacancy of another employer, when fetched then 404, the same as an unknown id")
+  void givenVacancyOfAnotherEmployerWhenFetchedThen404() {
     asInitechOwner()
         .when()
         .get("/vacancy/{id}", VACANCY_ID)

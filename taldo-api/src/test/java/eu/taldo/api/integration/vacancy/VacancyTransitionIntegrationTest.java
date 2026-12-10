@@ -85,8 +85,8 @@ class VacancyTransitionIntegrationTest extends BaseIntegrationTest {
 
   @Test
   @DisplayName(
-      "given a vacancy of another company, when transitioned then 404, the same as an unknown id")
-  void givenVacancyOfAnotherCompanyWhenTransitionedThen404() {
+      "given a vacancy of another employer, when transitioned then 404, the same as an unknown id")
+  void givenVacancyOfAnotherEmployerWhenTransitionedThen404() {
     postTransition(asInitechOwner(), VACANCY_ID, PUBLISH)
         .statusCode(HttpStatus.NOT_FOUND.value())
         .contentType(PROBLEM_JSON);

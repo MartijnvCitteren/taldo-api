@@ -20,12 +20,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.test.context.jdbc.Sql;
 
 /**
- * Company endpoints are only for accounts whose Taldo user may access company data (ADR 0006,
+ * Employer endpoints are only for accounts whose Taldo user may access employer data (ADR 0006,
  * revision 2026-11-21, point 5). Taldo decides that from its own user, not from the token: a valid
  * token of an account that has not onboarded, or whose user waits for approval, gets {@code 403}.
  */
 @Sql(SeededAccounts.SEED)
-class CompanyAccessIntegrationTest extends BaseIntegrationTest {
+class EmployerAccessIntegrationTest extends BaseIntegrationTest {
   private static final String NOT_ONBOARDED_SUBJECT = "6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a4b";
   private static final String VALID_VACANCY_REQUEST =
       """
@@ -41,11 +41,11 @@ class CompanyAccessIntegrationTest extends BaseIntegrationTest {
       """;
 
   @ParameterizedTest(name = "{0}")
-  @MethodSource("accountsWithoutCompanyAccess")
+  @MethodSource("accountsWithoutEmployerAccess")
   @DisplayName(
-      "given an account without company access, when calling a company endpoint then 403 with a"
+      "given an account without employer access, when calling an employer endpoint then 403 with a"
           + " problem body")
-  void givenAccountWithoutCompanyAccessWhenCallingCompanyEndpointThen403WithProblem(
+  void givenAccountWithoutEmployerAccessWhenCallingEmployerEndpointThen403WithProblem(
       String account, String subject) {
     given()
         .auth()
@@ -57,19 +57,19 @@ class CompanyAccessIntegrationTest extends BaseIntegrationTest {
         .then()
         .statusCode(HttpStatus.FORBIDDEN.value())
         .contentType("application/problem+json")
-        .body("title", equalTo(Constants.COMPANY_ACCESS_DENIED_TITLE))
-        .body("detail", equalTo(Constants.COMPANY_ACCESS_DENIED_DETAIL));
+        .body("title", equalTo(Constants.EMPLOYER_ACCESS_DENIED_TITLE))
+        .body("detail", equalTo(Constants.EMPLOYER_ACCESS_DENIED_DETAIL));
   }
 
-  private static Stream<Arguments> accountsWithoutCompanyAccess() {
+  private static Stream<Arguments> accountsWithoutEmployerAccess() {
     return Stream.of(
         arguments("not onboarded", NOT_ONBOARDED_SUBJECT),
         arguments("waiting for approval", SeededAccounts.PENDING_MEMBER_SUBJECT));
   }
 
   @Test
-  @DisplayName("given an active user, when calling a company endpoint then the request is served")
-  void givenActiveUserWhenCallingCompanyEndpointThenTheRequestIsServed() {
+  @DisplayName("given an active user, when calling an employer endpoint then the request is served")
+  void givenActiveUserWhenCallingEmployerEndpointThenTheRequestIsServed() {
     asAcmeOwner()
         .contentType(ContentType.JSON)
         .body(VALID_VACANCY_REQUEST)

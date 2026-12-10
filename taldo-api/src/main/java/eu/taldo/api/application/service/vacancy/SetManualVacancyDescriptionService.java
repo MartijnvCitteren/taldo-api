@@ -23,7 +23,7 @@ public class SetManualVacancyDescriptionService implements ManualVacancyDescript
   public Vacancy setManualDescription(SetManualVacancyDescriptionCommand command) {
     Vacancy vacancy =
         vacancyRepository
-            .findByIdAndCompanyId(command.vacancyId(), command.companyId())
+            .findByIdAndEmployerId(command.vacancyId(), command.employerId())
             .orElseThrow(() -> new VacancyNotFoundException(command.vacancyId()));
 
     vacancy.setDescription(

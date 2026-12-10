@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Turns a validated access token into an {@link AccountAuthentication}. The token only says who the
- * account is ({@code sub}); whether it may access company data, and which company, comes from
+ * account is ({@code sub}); whether it may access employer data, and which employer, comes from
  * Taldo's own user (ADR 0006, revision 2026-11-21, point 1). Rights do not come from the token, so
  * the realm's roles are not read.
  */
@@ -31,7 +31,7 @@ public class AccountAuthenticationConverter implements Converter<Jwt, AbstractAu
     }
     return findActingUserUseCase
         .findActingUser(subject)
-        .map(actingUser -> AccountAuthentication.withCompanyAccess(token, actingUser))
-        .orElseGet(() -> AccountAuthentication.withoutCompanyAccess(token));
+        .map(actingUser -> AccountAuthentication.withEmployerAccess(token, actingUser))
+        .orElseGet(() -> AccountAuthentication.withoutEmployerAccess(token));
   }
 }

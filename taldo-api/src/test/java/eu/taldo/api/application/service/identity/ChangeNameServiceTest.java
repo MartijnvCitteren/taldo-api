@@ -35,7 +35,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class ChangeNameServiceTest {
   private static final Clock CLOCK =
       Clock.fixed(Instant.parse("2026-10-18T10:00:00Z"), ZoneId.of(Constants.AMS_TIME_ZONE_ID));
-  private static final UUID COMPANY_ID = UUID.randomUUID();
+  private static final UUID EMPLOYER_ID = UUID.randomUUID();
 
   @Mock private UserRepository userRepository;
   @Mock private IdentityProvider identityProvider;
@@ -48,7 +48,7 @@ class ChangeNameServiceTest {
       "given both names, when changed then the identity provider gets them first and the copy is"
           + " saved with them")
   void givenBothNamesWhenChangedThenIdentityProviderGetsThemAndCopyIsSaved() {
-    var user = IdentityFactory.owner(COMPANY_ID);
+    var user = IdentityFactory.owner(EMPLOYER_ID);
     when(userRepository.findBySubject(SUBJECT)).thenReturn(Optional.of(user));
     var firstName = "José";
     var lastName = "'t Hooft";
@@ -67,7 +67,7 @@ class ChangeNameServiceTest {
       "given only a last name, when changed then the identity provider also gets the current first"
           + " name")
   void givenOnlyLastNameWhenChangedThenIdentityProviderAlsoGetsCurrentFirstName() {
-    var user = IdentityFactory.owner(COMPANY_ID);
+    var user = IdentityFactory.owner(EMPLOYER_ID);
     var currentFirstName = user.getFirstName();
     when(userRepository.findBySubject(SUBJECT)).thenReturn(Optional.of(user));
     var lastName = "van den Berg";
@@ -82,7 +82,7 @@ class ChangeNameServiceTest {
   @DisplayName("given no names, when changed then nothing is called or saved")
   void givenNoNamesWhenChangedThenNothingIsCalledOrSaved() {
     when(userRepository.findBySubject(SUBJECT))
-        .thenReturn(Optional.of(IdentityFactory.owner(COMPANY_ID)));
+        .thenReturn(Optional.of(IdentityFactory.owner(EMPLOYER_ID)));
 
     service.changeName(new ChangeNameCommand(SUBJECT, null, null));
 
@@ -104,7 +104,7 @@ class ChangeNameServiceTest {
   @Test
   @DisplayName("given the identity provider fails, when changed then the copy is not changed")
   void givenIdentityProviderFailsWhenChangedThenCopyIsNotChanged() {
-    var user = IdentityFactory.owner(COMPANY_ID);
+    var user = IdentityFactory.owner(EMPLOYER_ID);
     var originalLastName = user.getLastName();
     when(userRepository.findBySubject(SUBJECT)).thenReturn(Optional.of(user));
     doThrow(new IdentityProviderUnavailableException("change name"))

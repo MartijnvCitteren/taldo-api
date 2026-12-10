@@ -1,6 +1,6 @@
 package eu.taldo.api.testSupport;
 
-import eu.taldo.api.domain.identity.Company;
+import eu.taldo.api.domain.employer.Employer;
 import eu.taldo.api.domain.identity.User;
 import eu.taldo.api.domain.identity.valueobject.EmailAddress;
 import eu.taldo.api.domain.identity.valueobject.JobRole;
@@ -18,35 +18,35 @@ public class IdentityFactory {
   public static final String SUBJECT = "6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a4b";
   public static final String ORGANIZATION_ID = "2c2786d5-36d6-45e4-98f4-905d026f66a9";
 
-  public static Company company() {
-    return Company.create(EMAIL_DOMAIN, CREATOR_ID, NOW);
+  public static Employer employer() {
+    return Employer.create(EMAIL_DOMAIN, CREATOR_ID, NOW);
   }
 
-  public static Company linkedCompany() {
-    var company = company();
-    company.linkOrganization(ORGANIZATION_ID, CREATOR_ID, NOW);
-    return company;
+  public static Employer linkedEmployer() {
+    var employer = employer();
+    employer.linkOrganization(ORGANIZATION_ID, CREATOR_ID, NOW);
+    return employer;
   }
 
-  public static User owner(UUID companyId) {
-    return user(companyId, EMAIL, false);
+  public static User owner(UUID employerId) {
+    return user(employerId, EMAIL, false);
   }
 
-  public static User organizationMemberOwner(UUID companyId) {
-    var owner = owner(companyId);
+  public static User organizationMemberOwner(UUID employerId) {
+    var owner = owner(employerId);
     owner.markOrganizationMember(NOW);
     return owner;
   }
 
-  public static User member(UUID companyId) {
-    return member(companyId, EMAIL);
+  public static User member(UUID employerId) {
+    return member(employerId, EMAIL);
   }
 
-  public static User member(UUID companyId, String email) {
-    return user(companyId, email, true);
+  public static User member(UUID employerId, String email) {
+    return user(employerId, email, true);
   }
 
-  private static User user(UUID companyId, String email, boolean companyAlreadyExisted) {
+  private static User user(UUID employerId, String email, boolean employerAlreadyExisted) {
     return User.create(
         User.newId(),
         email.equals(EMAIL) ? SUBJECT : UUID.randomUUID().toString(),
@@ -54,8 +54,8 @@ public class IdentityFactory {
         LAST_NAME,
         new EmailAddress(email),
         JOB_ROLE,
-        companyId,
-        companyAlreadyExisted,
+        employerId,
+        employerAlreadyExisted,
         NOW);
   }
 }

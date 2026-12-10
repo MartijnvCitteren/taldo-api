@@ -135,8 +135,8 @@ class VacancyManualDescriptionIntegrationTest extends BaseIntegrationTest {
   }
 
   @Test
-  @DisplayName("given a vacancy of another company, when submitted then rejected with 404")
-  void givenVacancyOfAnotherCompanyWhenSubmittedThenRejectedWith404() {
+  @DisplayName("given a vacancy of another employer, when submitted then rejected with 404")
+  void givenVacancyOfAnotherEmployerWhenSubmittedThenRejectedWith404() {
     var acmeVacancyId = createVacancy();
 
     asInitechOwner()

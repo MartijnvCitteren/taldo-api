@@ -5,7 +5,7 @@ import lombok.Builder;
 
 @Builder
 public record SetManualVacancyDescriptionCommand(
-    UUID companyId,
+    UUID employerId,
     UUID vacancyId,
     String summary,
     String jobDescription,

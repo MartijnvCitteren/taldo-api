@@ -1,6 +1,6 @@
 package eu.taldo.api.adapter.out.persistence.vacancy;
 
-import eu.taldo.api.adapter.out.persistence.identity.CompanyJpaRepository;
+import eu.taldo.api.adapter.out.persistence.employer.EmployerJpaRepository;
 import eu.taldo.api.adapter.out.persistence.vacancy.mapper.VacancyDescriptionJpaMapper;
 import eu.taldo.api.adapter.out.persistence.vacancy.mapper.VacancyJpaMapper;
 import eu.taldo.api.application.exception.VacancyModifiedConcurrentlyException;
@@ -26,8 +26,8 @@ import org.springframework.stereotype.Component;
  * {@code @OneToOne} relation between {@code VacancyJpaEntity} and {@code
  * VacancyDescriptionJpaEntity}, wiring the relation before persisting. Note: {@code orphanRemoval}
  * does not fire when merging a freshly-built transient parent graph, so explicit {@code deleteById}
- * is required to clear a description row (see ADR 0005 addendum). The company is set as a reference
- * (no query), so the foreign key is written without loading the company.
+ * is required to clear a description row (see ADR 0005 addendum). The employer is set as a
+ * reference (no query), so the foreign key is written without loading the employer.
  */
 @Component
 @RequiredArgsConstructor
@@ -37,7 +37,7 @@ public class VacancyRepositoryAdapter implements VacancyRepository {
   private final VacancyDescriptionJpaMapper descriptionJpaMapper;
   private final VacancyJpaRepository jpaRepository;
   private final VacancyDescriptionJpaRepository descriptionJpaRepository;
-  private final CompanyJpaRepository companyJpaRepository;
+  private final EmployerJpaRepository employerJpaRepository;
 
   /**
    * Save a vacancy and its description (if present) via the cascaded {@code @OneToOne} relation in
@@ -51,7 +51,7 @@ public class VacancyRepositoryAdapter implements VacancyRepository {
   @Override
   public void save(@NonNull Vacancy vacancy) {
     var jpaVacancy = jpaMapper.toJpaEntity(vacancy);
-    jpaVacancy.setCompany(companyJpaRepository.getReferenceById(vacancy.getCompanyId()));
+    jpaVacancy.setEmployer(employerJpaRepository.getReferenceById(vacancy.getEmployerId()));
     try {
       saveWithDescription(vacancy, jpaVacancy);
     } catch (OptimisticLockingFailureException e) {
@@ -83,18 +83,18 @@ public class VacancyRepositoryAdapter implements VacancyRepository {
   }
 
   /**
-   * Load a vacancy of a company with its description (if present) in a single call, since
-   * description is fetched EAGER. The company filter is part of the query, so a vacancy of another
-   * company is never loaded.
+   * Load a vacancy of an employer with its description (if present) in a single call, since
+   * description is fetched EAGER. The employer filter is part of the query, so a vacancy of another
+   * employer is never loaded.
    */
   @Override
-  public Optional<Vacancy> findByIdAndCompanyId(@NonNull UUID id, @NonNull UUID companyId) {
-    return jpaRepository.findByIdAndCompanyId(id, companyId).map(jpaMapper::toDomain);
+  public Optional<Vacancy> findByIdAndEmployerId(@NonNull UUID id, @NonNull UUID employerId) {
+    return jpaRepository.findByIdAndEmployerId(id, employerId).map(jpaMapper::toDomain);
   }
 
   @Override
-  public boolean existsByIdAndCompanyId(@NonNull UUID id, @NonNull UUID companyId) {
-    return jpaRepository.existsByIdAndCompanyId(id, companyId);
+  public boolean existsByIdAndEmployerId(@NonNull UUID id, @NonNull UUID employerId) {
+    return jpaRepository.existsByIdAndEmployerId(id, employerId);
   }
 
   /**
@@ -110,7 +110,7 @@ public class VacancyRepositoryAdapter implements VacancyRepository {
     var window = scrollToPage(matchingFilters, command);
     return new VacancyPage(
         window.getContent().stream().map(jpaMapper::toDomain).toList(),
-        jpaRepository.count(VacancyListQuery.ofCompany(command.companyId())),
+        jpaRepository.count(VacancyListQuery.ofEmployer(command.employerId())),
         jpaRepository.count(matchingFilters),
         nextOffset(window));
   }
