@@ -2,6 +2,10 @@ package eu.taldo.api.domain.employer;
 
 import eu.taldo.api.domain.BaseObject;
 import eu.taldo.api.domain.UuidV7Generator;
+import eu.taldo.api.domain.employer.valueobject.Address;
+import eu.taldo.api.domain.employer.valueobject.EmployerChanges;
+import eu.taldo.api.domain.employer.valueobject.Links;
+import eu.taldo.api.domain.employer.valueobject.Registration;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
@@ -23,6 +27,10 @@ import java.util.UUID;
  *
  * <p>An employer always records which user last created or changed it ({@link
  * #getLastModifiedBy()}), so every change can be traced back to a person by their user id.
+ *
+ * <p>Name, description, address, registration numbers and links are what its admin fills in or
+ * corrects after onboarding ({@link #change}). The e-mail domain never changes: it decides which
+ * users belong to the employer.
  */
 public class Employer extends BaseObject {
 
@@ -34,17 +42,30 @@ public class Employer extends BaseObject {
       Set.of("co", "com", "org", "net", "ac", "gov", "edu");
 
   private final UUID id;
-  private final String name;
+  private final Long version;
   private final String emailDomain;
+  private String name;
+  private String description;
+  private Address address;
+  private Registration registration;
+  private Links links;
   private String organizationId;
 
   private Employer(Builder builder, UUID id) {
     super(builder.createdAt);
     this.id = id;
+    this.version = builder.version;
     this.name = builder.name;
     this.emailDomain = builder.emailDomain;
+    this.description = builder.description;
+    this.address = builder.address;
+    this.registration = builder.registration;
+    this.links = builder.links;
     this.organizationId = builder.organizationId;
     setLastModifiedBy(builder.lastModifiedBy);
+    if (builder.lastModifiedAt != null) {
+      setLastModifiedAt(builder.lastModifiedAt);
+    }
   }
 
   /**
@@ -96,8 +117,49 @@ public class Employer extends BaseObject {
     setLastModifiedAt(linkedAt);
   }
 
+  /**
+   * Applies what a user changed and records them as the last one to modify the employer. A part
+   * that is not given stays as it is; a part that is given replaces the current one as a whole. A
+   * registration or links section without any value clears it: the employer then has none, the same
+   * as an employer that never had one.
+   *
+   * @param changedBy the id of the user who made the change
+   */
+  public void change(EmployerChanges changes, UUID changedBy, LocalDateTime changedAt) {
+    if (changes.name() != null) {
+      this.name = changes.name();
+    }
+    if (changes.description() != null) {
+      this.description = changes.description();
+    }
+    if (changes.address() != null) {
+      this.address = changes.address();
+    }
+    if (changes.registration() != null) {
+      this.registration = changes.registration().isEmpty() ? null : changes.registration();
+    }
+    if (changes.links() != null) {
+      this.links = changes.links().isEmpty() ? null : changes.links();
+    }
+    setLastModifiedBy(changedBy);
+    setLastModifiedAt(changedAt);
+  }
+
+  /** The employer's website, or {@code null} when it has none. */
+  public String getWebsite() {
+    return links == null ? null : links.website();
+  }
+
   public UUID getId() {
     return id;
+  }
+
+  /**
+   * The version this employer had when it was loaded, or {@code null} for one that has not been
+   * saved yet. Saving with an outdated version fails, so a concurrent change is never overwritten.
+   */
+  public Long getVersion() {
+    return version;
   }
 
   public String getName() {
@@ -106,6 +168,23 @@ public class Employer extends BaseObject {
 
   public String getEmailDomain() {
     return emailDomain;
+  }
+
+  /** What the employer is and does, as its admin wrote it; {@code null} until filled in. */
+  public String getDescription() {
+    return description;
+  }
+
+  public Address getAddress() {
+    return address;
+  }
+
+  public Registration getRegistration() {
+    return registration;
+  }
+
+  public Links getLinks() {
+    return links;
   }
 
   /** The organization's id at the identity provider, or {@code null} until it is linked. */
@@ -138,16 +217,53 @@ public class Employer extends BaseObject {
   /** Builds an employer; also used to load one from the database, with an explicit id. */
   public static class Builder {
     private UUID explicitId;
+    private Long version;
     private String name;
     private String emailDomain;
+    private String description;
+    private Address address;
+    private Registration registration;
+    private Links links;
     private String organizationId;
     private UUID lastModifiedBy;
     private LocalDateTime createdAt;
+    private LocalDateTime lastModifiedAt;
 
     private Builder() {}
 
     public Builder id(UUID id) {
       this.explicitId = id;
+      return this;
+    }
+
+    public Builder version(Long version) {
+      this.version = version;
+      return this;
+    }
+
+    public Builder description(String description) {
+      this.description = description;
+      return this;
+    }
+
+    public Builder address(Address address) {
+      this.address = address;
+      return this;
+    }
+
+    public Builder registration(Registration registration) {
+      this.registration = registration;
+      return this;
+    }
+
+    public Builder links(Links links) {
+      this.links = links;
+      return this;
+    }
+
+    /** When it was last changed; defaults to {@code createdAt} for a new employer. */
+    public Builder lastModifiedAt(LocalDateTime lastModifiedAt) {
+      this.lastModifiedAt = lastModifiedAt;
       return this;
     }
 

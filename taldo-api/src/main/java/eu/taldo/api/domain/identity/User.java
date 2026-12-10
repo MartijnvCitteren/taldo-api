@@ -111,6 +111,15 @@ public class User extends BaseObject {
     return status == UserStatus.ACTIVE;
   }
 
+  /**
+   * Whether the user may change their employer's profile (name, description, address, links). Only
+   * its owner may today; the contract calls this the employer's admin, so other admins can be added
+   * without changing the API.
+   */
+  public boolean isEmployerAdmin() {
+    return membership == Membership.OWNER && mayAccessEmployerData();
+  }
+
   /** Whether the user is an owner who is not a member of the organization yet. */
   public boolean needsOrganizationMembership() {
     return membership == Membership.OWNER && !organizationMember;

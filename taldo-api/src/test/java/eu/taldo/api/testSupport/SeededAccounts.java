@@ -19,6 +19,9 @@ public final class SeededAccounts {
   /** Piet Jansen, a colleague who waits for the owner's approval: no access to employer data. */
   public static final String PENDING_MEMBER_SUBJECT = "5b9c3f0e-0000-4000-8000-00000000a005";
 
+  /** Sanne Bakker, an active member of Acme: reads the employer, but is not its admin. */
+  public static final String ACTIVE_MEMBER_SUBJECT = "5b9c3f0e-0000-4000-8000-00000000a007";
+
   /** Bram Visser, founder and owner of Initech: an active user of another employer than Acme. */
   public static final String INITECH_OWNER_SUBJECT = "5b9c3f0e-0000-4000-8000-00000000b003";
 
@@ -27,6 +30,11 @@ public final class SeededAccounts {
   /** A request sent as Acme's owner. */
   public static RequestSpecification asAcmeOwner() {
     return given().auth().oauth2(accessToken(OWNER_SUBJECT));
+  }
+
+  /** A request sent as an active member of Acme who is not its admin. */
+  public static RequestSpecification asAcmeMember() {
+    return given().auth().oauth2(accessToken(ACTIVE_MEMBER_SUBJECT));
   }
 
   /** A request sent as Initech's owner. */

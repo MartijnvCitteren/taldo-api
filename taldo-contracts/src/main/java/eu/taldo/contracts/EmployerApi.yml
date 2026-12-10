@@ -63,6 +63,17 @@ paths:
                       linkedIn: https://www.linkedin.com/company/acme-logistics
                       instagram: https://www.instagram.com/acmelogistics
                       facebook: https://www.facebook.com/acmelogistics
+                    websiteProfile:
+                      website: https://www.acme-logistics.nl
+                      status: READY
+                      summary: >
+                        Acme Logistics stores and delivers goods for web shops in the Benelux, from its own warehouse
+                        in Tilburg and with its own fleet. It offers warehousing, order picking, same-day delivery and
+                        returns handling.
+                      toneOfVoice: >
+                        Informal and direct: addresses the reader with je, short sentences, practical and down to
+                        earth.
+                      generatedAt: '2026-12-08T16:40:39+01:00'
                     createdAt: '2026-11-02T09:14:03+01:00'
                     lastModifiedAt: '2026-12-08T16:40:21+01:00'
         '401':
@@ -88,6 +99,13 @@ paths:
 
 
         `emailDomain` cannot be changed: it decides which users belong to the employer.
+
+
+        A new `links.website` starts a website profile: after the change is saved, an AI service reads the website
+        and summarises what the employer does and how it communicates (`websiteProfile`). The response
+        does not wait for it; `websiteProfile.status` is `PENDING` until it is ready, so poll `GET /employer`.
+        Sending the same website again only starts a new profile when the last one `FAILED`; clearing the website
+        removes the profile. The profile is a suggestion: it never changes `description`.
 
 
         Only an admin of the employer may change it. Today that is its owner, the user who created it at onboarding
@@ -334,7 +352,7 @@ components:
       type: object
       description: >
         The employer. Every field is always present; `description`, `address`, `registration` and `links` are `null`
-        until the admin fills them in. The employer's id and the id of the user who last changed it are internal
+        until the admin fills them in, and `websiteProfile` until the employer has a website. The employer's id and the id of the user who last changed it are internal
         and not part of the response.
       required: [name, emailDomain, createdAt, lastModifiedAt]
       properties:
@@ -355,6 +373,8 @@ components:
           $ref: '#/components/schemas/Registration'
         links:
           $ref: '#/components/schemas/Links'
+        websiteProfile:
+          $ref: '#/components/schemas/WebsiteProfile'
         createdAt:
           type: string
           format: date-time
@@ -363,6 +383,43 @@ components:
           type: string
           format: date-time
           readOnly: true
+
+    WebsiteProfile:
+      type: object
+      readOnly: true
+      description: >
+        What AI read on the employer's website (`links.website`): a short summary of what the employer does and how
+        its website communicates. `null` while the employer has no website. A suggestion for the admin, for example
+        as a start for `description`; Taldo never copies it there by itself. Generated in the language of the
+        website.
+      required: [website, status]
+      properties:
+        website:
+          type: string
+          description: The website the profile is (being) made from.
+          maxLength: 255
+        status:
+          type: string
+          description: >
+            `PENDING` while the website is read and summarised, usually within a minute. `READY` when `summary` and
+            `toneOfVoice` are filled. `FAILED` when no profile could be made: the website could not be read, its
+            content was not usable, or the AI service failed. Send the same website again to retry.
+          enum: [PENDING, READY, FAILED]
+        summary:
+          type: string
+          description: >
+            What the employer does: its line of business, products or services and who it serves. Only when
+            `READY`.
+          maxLength: 1000
+        toneOfVoice:
+          type: string
+          description: >
+            How the website addresses its readers: formal or informal, its style and wording. Only when `READY`.
+          maxLength: 500
+        generatedAt:
+          type: string
+          format: date-time
+          description: When the profile became `READY`.
 
     EmployerUpdateRequest:
       type: object
