@@ -30,7 +30,7 @@
 		<maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>
 		<maven-surefire-plugin.version>3.6.1</maven-surefire-plugin.version>
 		<nullaway.version>0.14.4</nullaway.version>
-		<rest-assured.version>6.3.0</rest-assured.version>
+		<rest-assured.version>7.0.0</rest-assured.version>
 		<spotbugs-maven-plugin.version>4.10.5.0</spotbugs-maven-plugin.version>
 		<spotless.version>3.12.0</spotless.version>
 		<spring-ai.version>2.1.0</spring-ai.version>
@@ -133,6 +133,13 @@
 			<dependency>
 				<groupId>io.rest-assured</groupId>
 				<artifactId>rest-assured</artifactId>
+				<version>${rest-assured.version}</version>
+				<scope>test</scope>
+			</dependency>
+			<!-- Since REST Assured 7 the JSON path engine is a separate artifact; GPath keeps the 6.x path syntax. -->
+			<dependency>
+				<groupId>io.rest-assured</groupId>
+				<artifactId>json-path-gpath</artifactId>
 				<version>${rest-assured.version}</version>
 				<scope>test</scope>
 			</dependency>
